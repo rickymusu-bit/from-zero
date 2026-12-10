@@ -6,6 +6,8 @@ import { Editor } from '../../src/construction/editor'
 import { balanceStation, boulderStation } from '../../src/content/mechanics'
 import type { BalanceStage } from '../../src/content/mechanics'
 import { balanceTrial } from '../../src/gameplay/balance'
+import { millStation, waterStation } from '../../src/content/energy'
+import { energyTrial } from '../../src/gameplay/energy'
 import { bridgeStation } from '../../src/content/structures'
 import { bridgeTrial } from '../../src/gameplay/bridge'
 import { boulderTrial } from '../../src/gameplay/boulder'
@@ -15,7 +17,7 @@ import { Art } from '../../src/world/art'
 import { PhysicsEngine } from '@babylonjs/core/Physics/v2/physicsEngine'
 
 type Parts = readonly [port: string, part: string][]
-type TrialId = BalanceStage | 'boulder' | 'bridge'
+type TrialId = BalanceStage | 'boulder' | 'bridge' | 'water' | 'mill'
 interface BenchApi {
   run(trial: TrialId, parts: Parts): string | null
   action(command: string, value: number): void
@@ -54,9 +56,12 @@ window.bench = {
   run(trial, parts) {
     active?.dispose()
     window.bench.frame = undefined
-    const station = trial === 'bridge' ? bridgeStation : trial === 'boulder' ? boulderStation : balanceStation(trial)
+    const station = trial === 'water' ? waterStation : trial === 'mill' ? millStation :
+      trial === 'bridge' ? bridgeStation : trial === 'boulder' ? boulderStation : balanceStation(trial)
     const blueprint = createBlueprint(station.board, parts)
-    const result = trial === 'bridge'
+    const result = trial === 'water' ? energyTrial(art, station.board, blueprint, report) :
+      trial === 'mill' ? energyTrial(art, station.board, blueprint, report, { radius: 0.16, count: 8, blade: 1, depth: 0.25 }) :
+      trial === 'bridge'
       ? bridgeTrial(art, station.board, blueprint, report)
       : trial === 'boulder' ? boulderTrial(art, station.board, blueprint, report)
       : balanceTrial(art, station.board, blueprint, trial, report)
