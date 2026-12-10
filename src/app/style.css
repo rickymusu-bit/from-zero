@@ -1,0 +1,6 @@
+:root { color-scheme: dark; font-family: system-ui, sans-serif; background: #17251f; color: #f5f2e7; }
+* { box-sizing: border-box; }
+body { margin: 0; }
+#game { position: relative; width: 100%; height: 100dvh; overflow: hidden; }
+#world { width: 100%; height: 100%; display: block; touch-action: none; }
+#interface { position: absolute; inset: 0; padding: 1rem; pointer-events: none; }

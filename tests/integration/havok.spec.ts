@@ -1,0 +1,20 @@
+import { expect, test } from '@playwright/test'
+
+for (const url of ['http://127.0.0.1:4173/', 'http://127.0.0.1:4174/from-zero/']) {
+  test(`Havok avanza a passo fisso su ${url}`, async ({ page }) => {
+    const wasm = page.waitForResponse(response => /.wasm(?:$|\?)/.test(response.url()))
+    await page.goto(`${url}?diagnostica=1`)
+    expect((await wasm).ok()).toBe(true)
+    const status = page.getByRole('status')
+    await expect(status).toContainText('"steps":120', { timeout: 30_000 })
+    const data = JSON.parse((await status.textContent())!)
+    expect(data.seconds).toBe(2)
+    expect(data.fallAtHalf).toBeCloseTo(1.73, 1)
+    expect(data.restingHeight).toBeCloseTo(0.5, 1)
+    expect(data.slideDistance).toBeGreaterThan(0.3)
+    expect(data.slideDistance).toBeLessThan(3)
+    expect(data.slideSpeed).toBeLessThan(0.15)
+    expect(data.hingeError).toBeLessThan(0.05)
+    expect(data.motorSpeed).toBeCloseTo(1.5, 1)
+  })
+}
