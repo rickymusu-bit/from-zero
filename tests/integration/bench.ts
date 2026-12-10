@@ -6,7 +6,7 @@ import { PhysicsActivationControl, PhysicsMotionType } from '@babylonjs/core/Phy
 import { PhysicsShapeHeightField } from '@babylonjs/core/Physics/v2/physicsShape'
 import type { HavokPlugin } from '@babylonjs/core/Physics/v2/Plugins/havokPlugin'
 import type { HavokPhysicsWithBindings } from '@babylonjs/havok'
-import { TrialObjects } from '../../src/physics/objects'
+import { RigidBodies } from '../../src/physics/objects'
 import { createRuntime } from '../../src/physics/runtime'
 import { solverStep } from '../../src/physics/step'
 
@@ -16,7 +16,7 @@ async function probe(dt: number) {
   const engine = scene.getPhysicsEngine()!
   engine.setTimeStep(dt)
   const plugin = engine.getPhysicsPlugin() as HavokPlugin
-  const objects = new TrialObjects(scene)
+  const objects = new RigidBodies(scene)
   const v = (x: number, y: number, z = 0) => new Vector3(x, y, z)
   const step = (seconds: number) => {
     for (let i = 0; i < Math.round(seconds / dt); i++) solverStep(scene, dt)
@@ -35,6 +35,10 @@ async function probe(dt: number) {
     filtered.body.shape!.filterCollideMask = 0
     const light = objects.box('appoggio', v(-5, 0.1), v(3, 0.2, 1), 10)
     const heavy = objects.box('carico', v(-5, 0.5), v(2, 0.4, 0.4), 1000)
+    // Light rigid surrogate for a possible rope segment. Its thickness is held
+    // fixed to isolate mass ratio from thin-shape collision tolerances.
+    objects.box('segmento leggero', v(-9, 0.1), v(3, 0.2, 1), 0.2)
+    const extremeLoad = objects.box('carico estremo', v(-9, 0.5), v(2, 0.4, 0.4), 1000)
     const pivot = objects.box('fisso', v(7, 4), Vector3.One(), 0)
     const suspended = objects.box('vincolato', v(7, 3), Vector3.One(), 10)
     const joint = new LockConstraint(v(0,-1), Vector3.Zero(), Vector3.Right(), Vector3.Right(), scene)
@@ -54,6 +58,7 @@ async function probe(dt: number) {
     step(3)
     const rest = block.mesh.position.y
     const massRatio = heavy.body.getMassProperties().mass! / light.body.getMassProperties().mass!
+    const extremeHeight = extremeLoad.mesh.position.y
     const supported = heavy.mesh.position.y
     const sleeping = native.HP_Body_GetActivationState(block.body._pluginData.hpBodyId)[1] === native.ActivationState.INACTIVE
     heights.fill(-0.5)
@@ -73,7 +78,7 @@ async function probe(dt: number) {
     step(1)
     const lowered = block.mesh.position.y
     plugin.setActivationControl(block.body, PhysicsActivationControl.SIMULATION_CONTROLLED)
-    return { dt, omega, vy, impact, massRatio, supported, filtered: filtered.mesh.position.y,
+    return { dt, omega, vy, impact, massRatio, supported, extremeHeight, filtered: filtered.mesh.position.y,
       rest, afterEdit, lowered, sleeping, jointImpulse: impulse[1], jointY: suspended.mesh.position.y,
       rebuildMedianMs: times.sort((a,b) => a-b)[6] }
   } finally { objects.dispose(); runtime.dispose() }

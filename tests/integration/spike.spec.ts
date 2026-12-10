@@ -27,3 +27,10 @@ test('il ramo apre il cantiere nella build statica', async ({ page }) => {
   await page.goto('http://127.0.0.1:4184/from-zero/')
   await expect(page.getByText('Metti in piedi il monolite', { exact: true })).toBeVisible()
 })
+
+test('cinque ricostruzioni rilasciano corpi e mesh del cantiere', async ({ page }) => {
+  await page.goto('http://127.0.0.1:4183/tests/integration/lifecycle.html')
+  await expect(page.locator('output')).toContainText('disposed')
+  const runs = JSON.parse((await page.locator('output').textContent())!)
+  expect(runs).toEqual(Array(5).fill({ initial: 0.16, live: 24, disposed: 0, meshes: 0 }))
+})
