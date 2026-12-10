@@ -1,13 +1,9 @@
 # From Zero
 
-Segui docs/prototype-plan.md in ordine di milestone. Preserva i contenuti esistenti e mantieni piccoli i commit. Prima di chiudere una tappa, esegui le verifiche pertinenti e registra i risultati e le deviazioni in docs/milestones.md.
+Segui il [piano operativo](docs/prototype-plan.md) in ordine di milestone. Mantieni piccoli i commit, verifica ogni gate in browser e registra prove, risultati negativi e limiti in docs/milestones.md. La versione a minigiochi è conservata nel branch di partenza.
 
-## Sviluppo
+Usa Node 24, npm ci, TypeScript strict e il lockfile. Esegui typecheck, lint, test, build, test:physics e test:e2e. Conserva build e WASM statici. Un deploy richiede autorizzazione.
 
-Usa Node 24, npm e il lockfile. I comandi sono npm ci, npm run dev, npm run typecheck, npm run lint, npm test, npm run build, npm run test:physics e npm run test:e2e. Usa TypeScript strict. Separa fisica, logica di gioco, contenuti, persistenza, input e UI. Conserva parametri e unità nei dati delle missioni. Documenta i modelli in docs/physics-models.md.
+Il cantiere è un unico mondo. Identificatori stabili, geometrie e materiali descrivono gli oggetti. Separa dati SI, adapter Havok, comandi e interfaccia. Ogni forza ha una sorgente fisica. Misura il tempo in passi del solver, rispetta pausa e visibilità della scheda e libera le risorse al reset. Le connessioni future useranno punti locali liberamente scelti.
 
-## Simulazione e interazioni
-
-Una unità spaziale vale 1 m. Usa kg, s, N, rad, J, W e gravità 9,81 m/s². Mantieni i modelli numerici puri indipendenti da Babylon, DOM e rendering. Assegna a ogni grandezza una sola fonte di verità. Campiona intervalli e tolleranze sul tempo fisico a passo fisso. Verifica le API del solver e documenta ipotesi e limiti. Separa blueprint, preview e corpi di prova. Disattiva la simulazione durante la modifica e libera risorse fisiche e visuali al reset.
-
-L'interfaccia di gioco è in italiano. Mantieni obiettivi e feedback leggibili e i dettagli scientifici facoltativi. Ogni azione essenziale deve essere disponibile su touch senza hover. La progressione deriva dal risultato fisico. Mantieni almeno due configurazioni positive e una negativa per missione. Usa asset originali e registra provenienza e licenze di eventuali risorse esterne. La build è statica, priva di segreti.
+Usa l’italiano nell’interfaccia. Rendi i comandi accessibili su touch. Mantieni fixture, strumenti di laboratorio e criteri di verifica indipendenti dalle configurazioni del giocatore.

@@ -11,8 +11,8 @@ export default defineConfig({
   workers: 1,
   timeout: 90_000,
   webServer: [
-    { command: 'npm run dev -- --host 127.0.0.1 --port 4173 --strictPort --bypass-lock', url: 'http://127.0.0.1:4173', reuseExistingServer: !process.env.CI },
-    { command: 'npm run serve:test', url: 'http://127.0.0.1:4174/from-zero/', reuseExistingServer: !process.env.CI },
+    { command: 'npm run dev -- --host 127.0.0.1 --port 4183 --strictPort --bypass-lock', url: 'http://127.0.0.1:4183', reuseExistingServer: !process.env.CI },
+    { command: 'npm run serve:test', url: 'http://127.0.0.1:4184/from-zero/', reuseExistingServer: !process.env.CI },
   ],
   projects: [
     { name: 'desktop', use: { ...devices['Desktop Chrome'], ...use } },
