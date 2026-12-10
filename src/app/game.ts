@@ -6,9 +6,10 @@ import { Color3 } from '@babylonjs/core/Maths/math.color'
 import { PointerEventTypes } from '@babylonjs/core/Events/pointerEvents'
 import type { Runtime } from '../physics/runtime'
 import { SimulationClock, STEP } from '../physics/clock'
-import { solverStep } from '../physics/step'
 import { preparePush, applicationPoint } from '../physics/push'
 import type { ContactSelection } from '../physics/push'
+import { connectionTools } from '../ui/connections'
+import { pieceIdentity } from '../world/rigid-piece'
 import { yardHud } from '../ui/yard-hud'
 import { createYard } from '../world/yard'
 import { appearance } from '../world/appearance'
@@ -39,8 +40,8 @@ export function play(runtime: Runtime, canvas: HTMLCanvasElement, ui: HTMLElemen
   function select(piece: RigidPiece, point: Vector3) {
     const inv = Matrix.Invert(piece.mesh.computeWorldMatrix(true))
     selection = { piece, local: Vector3.TransformCoordinates(point, inv) }
-    hud.select.value = piece.spec.id
-    hud.mass.textContent = format(piece.mass) + ' kg'
+    hud.select.value = pieceIdentity(piece).id
+    hud.mass.textContent = format(pieceIdentity(piece).mass) + ' kg'
     hud.feedback.textContent = 'Tocca la superficie per scegliere il punto di spinta.'
     push = undefined
     applied = undefined
@@ -51,7 +52,29 @@ export function play(runtime: Runtime, canvas: HTMLCanvasElement, ui: HTMLElemen
     select(yard.pieces[0], yard.surfacePoint(yard.pieces[0]))
   }
   bind()
+  const feedback = (message: string) => { hud.feedback.textContent = message }
+  const tools = connectionTools(ui, () => selection, () => yard.connections, () => {
+    const piece = selection.piece
+    const pos = piece.mesh.position
+    const hit = yard.solver.raycast(pos.add(new Vector3(0,8,0)), pos)
+    if (hit.body !== piece.body) { feedback('La superficie superiore è coperta.'); return }
+    select(piece,hit.hitPointWorld)
+    refresh()
+  }, feedback)
+  let inventoryRevision = -1
+  function inventory() {
+    if (inventoryRevision === yard.revision) return
+    inventoryRevision = yard.revision
+    const entries = new Map(yard.pieces.map(p => [pieceIdentity(p).id, pieceIdentity(p)]))
+    const fragments = yard.pieces.filter(p => p.spec.geometry.kind === 'wood' && !p.assembly).length
+    hud.wood.textContent = (entries.size-1-fragments) + ' pali' + (fragments ? ` · ${fragments} frammenti` : '')
+    hud.select.replaceChildren(...[...entries.values()].map(item => new Option(item.label,item.id)))
+    hud.select.value = pieceIdentity(selection.piece).id
+    hud.mass.textContent = format(pieceIdentity(selection.piece).mass) + ' kg'
+  }
   function tick() {
+    if (yard.terminal) return
+    tools.execute()
     applied = undefined
     if (push) {
       const result = push.apply(STEP)
@@ -64,22 +87,32 @@ export function play(runtime: Runtime, canvas: HTMLCanvasElement, ui: HTMLElemen
         hud.feedback.textContent = push.worker + ' in spinta.'
       }
     }
-    solverStep(scene, STEP)
+    yard.step(STEP,feedback,selection.piece,applied?.force.length())
+    if (yard.terminal) { clock.running = false; feedback(yard.terminal + ' Ricomincia il cantiere.') }
   }
   function refresh() {
+    inventory()
+    tools.refresh()
     const { piece } = selection
     hud.time.textContent = format(clock.ticks * STEP, 3) + ' s'
     hud.mode.textContent = clock.running ? 'In corso' : 'In pausa'
     hud.play.textContent = clock.running ? 'Pausa' : 'Avvia'
-    hud.step.disabled = clock.running
-    hud.velocity.textContent = format(piece.body.getLinearVelocity().length(), 2) + ' m/s'
+    hud.play.disabled = !!yard.terminal
+    hud.step.disabled = clock.running || !!yard.terminal
+    const member = yard.members.get(piece)
+    const velocity = member?.intact ? Vector3.Center(member.parts[0].body.getLinearVelocity(),member.parts[1].body.getLinearVelocity()) : piece.body.getLinearVelocity()
+    hud.velocity.textContent = format(velocity.length(), 2) + ' m/s'
     hud.weight.hidden = !hud.vectors.checked
-    hud.weight.textContent = '↓ Peso ' + format(piece.mass * GRAVITY, 0) + ' N' +
+    hud.weight.textContent = '↓ Peso ' + format(pieceIdentity(piece).mass * GRAVITY, 0) + ' N' +
       (applied ? ' · Spinta ' + format(applied.force.length(), 0) + ' N' : '')
+    hud.section.hidden = !hud.vectors.checked || !member
+    if (member) hud.section.textContent = member.intact ?
+      `Sezione centrale · assiale ${format(member.reading.axial,0)} N · flessione ${format(member.reading.bending,1)} N·m · ${format(100*member.reading.utilization,0)}%` : 'Frammento · sezione ceduta'
+    if (yard.terminal) feedback(yard.terminal + ' Ricomincia il cantiere.')
     contact.position.copyFrom(applicationPoint(selection))
     gravity.mesh.isVisible = hud.vectors.checked
     force.mesh.isVisible = hud.vectors.checked && Boolean(applied || push)
-    if (gravity.mesh.isVisible) gravity.draw(piece.mesh.position, Vector3.Down())
+    if (gravity.mesh.isVisible) gravity.draw(member?.intact ? Vector3.Center(member.parts[0].mesh.position,member.parts[1].mesh.position) : piece.mesh.position, Vector3.Down())
     if (force.mesh.isVisible) {
       const point = applicationPoint(selection)
       const worker = yard.crew.find(w => w.mesh.name === push?.worker)
@@ -89,7 +122,7 @@ export function play(runtime: Runtime, canvas: HTMLCanvasElement, ui: HTMLElemen
     }
   }
   hud.select.onchange = () => {
-    const piece = yard.pieces.find(p => p.spec.id === hud.select.value)!
+    const piece = yard.representative(hud.select.value)
     select(piece, yard.surfacePoint(piece))
     refresh()
   }
@@ -115,6 +148,8 @@ export function play(runtime: Runtime, canvas: HTMLCanvasElement, ui: HTMLElemen
     yard = createYard(scene, art)
     clock = new SimulationClock()
     hud.speed.value = '1'
+    inventoryRevision = -1
+    tools.reset()
     bind()
     view.home()
     refresh()

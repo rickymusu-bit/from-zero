@@ -7,7 +7,11 @@ import { PhysicsShapeType } from '@babylonjs/core/Physics/v2/IPhysicsEnginePlugi
 import type { PhysicsEngine } from '@babylonjs/core/Physics/v2/physicsEngine'
 import type { Scene } from '@babylonjs/core/scene'
 import { RigidBodies } from '../physics/objects'
-import { rigidPiece } from './rigid-piece'
+import { Connections } from '../physics/connections'
+import { bearingMonitor } from '../physics/bearing'
+import { solverStep } from '../physics/step'
+import { makePole } from '../physics/pole'
+import { rigidPiece, pieceIdentity } from './rigid-piece'
 import type { RigidPiece } from './rigid-piece'
 import { site, initialPieces } from './scenario'
 import type { appearance } from './appearance'
@@ -38,12 +42,17 @@ export function createYard(scene: Scene, art: ReturnType<typeof appearance>) {
   mark.color = Color3.FromHexString('#fff1be')
   mark.isPickable = false
 
-  const pieces = initialPieces().map(spec => {
-    const p = rigidPiece(scene, owner, spec)
-    p.mesh.material = art[spec.geometry.kind]
-    p.mesh.receiveShadows = true
-    return p
+  const poles: ReturnType<typeof makePole>[] = []
+  const pieces = initialPieces().flatMap(spec => {
+    if (spec.geometry.kind === 'stone') return [rigidPiece(scene, owner, spec)]
+    const pole = makePole(scene, owner, spec)
+    poles.push(pole)
+    return pole.parts
   })
+  for (const p of pieces) {
+    p.mesh.material = art[p.spec.geometry.kind]
+    p.mesh.receiveShadows = true
+  }
 
   // Compact kneeling figures. One convex body per worker receives the reaction.
   const profile = [[0,-0.46],[0.22,-0.46],[0.24,-0.31],[0.16,-0.2],[0.19,0.07],[0.21,0.15],
@@ -63,6 +72,39 @@ export function createYard(scene: Scene, art: ReturnType<typeof appearance>) {
     return owner.add(mesh, site.push.mass, 0.65, PhysicsShapeType.CONVEX_HULL)
   })
   const solver = scene.getPhysicsEngine() as PhysicsEngine
+  const connections = new Connections(scene,solver,site.ropeMeters)
+  const monitors = pieces.map(piece => ({ piece, measure: bearingMonitor(piece) }))
+  const members = new Map(poles.flatMap(pole => pole.parts.map(p => [p,pole] as const)))
+  let revision = 0
+  let terminal = ''
+  function step(dt: number, report: (m: string) => void, pushed?: RigidPiece, pushN = 0) {
+    if (terminal) return
+    connections.beforeStep(dt,report)
+    solverStep(scene,dt)
+    connections.afterStep(dt,report)
+    for (const pole of poles) {
+      if (pole.sample(dt)?.broken) {
+        revision++
+        report('Palo spezzato: capacità della sezione superata.')
+      }
+    }
+    for (const { piece, measure } of monitors) {
+      const reading = measure(dt,(connections.loads.get(piece) ?? 0) + (pushed === piece ? pushN : 0))
+      const pole = members.get(piece)
+      if (reading.unresolved && !reading.failed) {
+        terminal = 'Carico locale oltre il campo verificabile della semitrave.'
+      }
+      if (!reading.failed) continue
+      if (pole?.intact) {
+        pole.release()
+        revision++
+        report('Palo ceduto per schiacciamento o urto.')
+      } else {
+        terminal = piece.spec.geometry.kind === 'stone' ? 'Pietra danneggiata in modo critico.' :
+          'Frammento schiacciato: limite del modello di frammentazione.'
+      }
+    }
+  }
   function nearestWorker(point: Vector3) {
     return crew.reduce((a,b) => Vector3.DistanceSquared(a.mesh.position, point) <= Vector3.DistanceSquared(b.mesh.position, point) ? a : b)
   }
@@ -75,7 +117,13 @@ export function createYard(scene: Scene, art: ReturnType<typeof appearance>) {
     const side = g.kind === 'wood' ? new Vector3(g.diameter/2, 0, 0) : new Vector3(0,g.height/2,0)
     return Vector3.TransformCoordinates(side, p.mesh.computeWorldMatrix(true))
   }
-  return { pieces, crew, solver, surfacePoint,
-    dispose() { mark.dispose(); owner.dispose() } }
+  function representative(id: string) {
+    const group = pieces.filter(p => pieceIdentity(p).id === id)
+    const distance = (p: RigidPiece) => Vector3.DistanceSquared(p.mesh.position, nearestWorker(p.mesh.position).mesh.position)
+    return group.reduce((a,b) => distance(a) <= distance(b) ? a : b)
+  }
+  return { pieces, crew, solver, surfacePoint, members, representative, connections, step,
+    get revision() { return revision }, get terminal() { return terminal },
+    dispose() { connections.dispose(); poles.forEach(p => p.release()); mark.dispose(); owner.dispose() } }
 }
 export type Yard = ReturnType<typeof createYard>

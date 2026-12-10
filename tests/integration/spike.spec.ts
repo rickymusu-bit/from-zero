@@ -32,5 +32,5 @@ test('cinque ricostruzioni rilasciano corpi e mesh del cantiere', async ({ page 
   await page.goto('http://127.0.0.1:4183/tests/integration/lifecycle.html')
   await expect(page.locator('output')).toContainText('disposed')
   const runs = JSON.parse((await page.locator('output').textContent())!)
-  expect(runs).toEqual(Array(5).fill({ initial: 0.16, live: 24, disposed: 0, meshes: 0 }))
+  expect(runs).toEqual(Array(5).fill({ initial: 0.16, live: 42, links: 1, terminal: '', disposed: 0, meshes: 0 }))
 })
