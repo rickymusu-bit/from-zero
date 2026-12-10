@@ -69,3 +69,35 @@ test('segnale di scheda nascosta sospende il tempo fisico', async ({ page }) => 
   })
   await expect(page.locator('time')).not.toHaveText(stopped)
 })
+
+test('lega due superfici, recupera il taglio, giunta e ripristina la scorta', async ({page},info) => {
+  const touch = info.project.name === 'touch'
+  if (touch) await page.setViewportSize({width:820,height:393})
+  await page.goto('http://127.0.0.1:4184/from-zero/')
+  const press = async (label: string) => {
+    const el = page.getByRole('button',{name:label,exact:true})
+    if (touch) await el.tap()
+    else await el.click()
+  }
+  await page.getByText('Corde e legature',{exact:true}).click()
+  for (const id of ['palo-1','palo-2']) {
+    await page.getByLabel('Oggetto selezionato').selectOption(id)
+    await press('Punto superiore')
+    await press('Aggiungi punto')
+  }
+  await press('Lega al passo')
+  await expect(page.locator('#rope-stock')).toHaveText('80 m di corda')
+  await press('Un passo')
+  await expect(page.getByLabel('Collegamenti attivi').locator('option')).toHaveText('Corda 1')
+  await expect(page.locator('.reading')).toContainText('0 N /')
+  await expect(page.locator('#rope-stock')).not.toHaveText('80 m di corda')
+  await press(touch ? 'Taglia a metà' : 'Slega')
+  await press('Un passo')
+  await expect(page.locator('#rope-stock')).toHaveText('80 m di corda')
+  await press('Giunta spezzoni')
+  await press('Un passo')
+  await expect(page.locator('#rope-stock')).toHaveText('79,64 m di corda')
+  await press('Ricomincia')
+  await expect(page.locator('#rope-stock')).toHaveText('80 m di corda')
+  await expect(page.locator('.stock')).toContainText('1 spezzone')
+})

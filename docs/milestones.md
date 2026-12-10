@@ -50,3 +50,30 @@ Misure ottenute applicando lo stesso protocollo in due mondi Havok indipendenti.
 Per ripetere i gate eseguire i comandi del [README](../README.md). I test di integrazione allegano le misure JSON al report Playwright e le stampano nel log. Il registro conserva i risultati dello spike iniziale e del nuovo scenario separatamente.
 
 **Esito M1.** Passati typecheck, lint, build statica, 2 test Vitest, 10 test browser di integrazione e 4 end-to-end. Gate di caduta, scorrimento, leva, reset e touch superati per il perimetro descritto.
+
+## M2 · Materiali e connessioni
+
+**Esito.** Superato il gate per le corde a trazione, le legature e la resistenza dei pali nel modello a due sezioni rigide. Il cantiere usa i medesimi componenti del banco prova. Il giocatore sceglie punti, percorso e lasco sulle superfici degli oggetti. Le configurazioni dei test sono riproduzioni di carichi noti.
+
+**Misure in browser.** Babylon.js 9.39.0 e Havok WASM 1.3.14, Chromium con WebGL 2 software. Ogni colonna corrisponde a un’esecuzione separata con il passo fisico indicato.
+
+| Prova | Riferimento | 60 Hz | 120 Hz |
+|---|---:|---:|---:|
+| Momento al centro di un palo di 4 m su due appoggi distanti 3,6 m, carico centrale di 600 N più peso proprio | 632,31 N·m | 636,29 N·m | 636,14 N·m |
+| Reazione assiale a compressione a 0,97 del carico critico di Eulero | −13.703 N | −13.703,46 N | −13.703,42 N |
+| Reazione di una legatura con due forze opposte da 500 N | 500 N | 500,00 N | 500,00 N |
+| Trazione della corda prima del recupero del lasco | 0 N | 0 N | 0 N |
+| Trazione di picco dopo il recupero del lasco tra due corpi da 1.000 kg | sotto il limite del nodo di 1.368 N | 683,38 N | 694,42 N |
+| Massimo di energia cinetica relativa ed elastica, corda singola | 62,5 J iniziali | 62,50002 J | 62,50002 J |
+| Massimo di energia relativa, rotazionale ed elastica, due corde parallele | 10 J iniziali | 9,896 J | 9,960 J |
+| Errore sulla variazione di velocità del rinvio mobile rispetto alla somma vettoriale delle due trazioni | < 0,000001 m/s | 0,00000033 m/s | 0,00000011 m/s |
+
+Il confronto di flessione usa la media sull’ultimo mezzo secondo dopo un secondo di assestamento. Lo scarto è inferiore allo 0,7%, entro la tolleranza dell’8% per larghezza finita degli appoggi, contatti discreti e transitori. Per il rinvio anche il residuo della quantità di moto totale è risultato nullo alla precisione misurata. L’attacco eccentrico ha prodotto rotazione. Il piccolo eccesso nel bilancio della corda singola è circa 0,000015 J.
+
+**Cedimenti osservati.** A entrambi i passi la trave ha ceduto aumentando il carico di 4.000 N/s. Le due metà sono cadute, con massa totale di 23,524 kg e salto di velocità nullo al rilascio del giunto. La prova assiale segue l’asse del palo durante il moto. Il palo ha retto al 97% della soglia di Eulero di 14,13 kN e ha ceduto al 105%. Sovraccaricando la corda, la trazione richiesta al passo di rottura era 1.440 e 1.374 N. La legatura ha ceduto sopra la propria capacità di 2.736 N. Il banco ha riprodotto sia lo slittamento di un avvolgimento assiale sia l’interruzione del percorso per un ostacolo mobile. Dopo il rilascio erano di nuovo disponibili tutti gli 80 m di cordame in spezzoni. Una giunta impegna 0,36 m di sovrapposizione.
+
+**Sensibilità e limiti.** Il momento quasi statico converge nei due passi provati. La velocità di un frammento al cedimento in flessione varia invece da 1,70 a 0,85 m/s. La traiettoria successiva va interpretata qualitativamente. La prova assiale verifica il criterio di Eulero con fattore di lunghezza efficace 2, senza risolvere la forma postcritica. Il legno può spezzarsi nella sezione centrale. Un carico locale oltre il limite risolvibile arresta la simulazione con una diagnosi. Per la pietra, una caduta da 2 cm di luce libera ha dato un indicatore d’urto di 20 e 27 J, sotto la soglia di 125 J. Una caduta con centro a 3 m ha dato 3.883 e 5.008 J e ha segnalato un danno critico. L’indicatore dipende dal passo e la frattura interna della pietra resta irrisolta. Il modello considera la corda priva di massa dinamica, con rinvii ideali e verifica discreta degli ostacoli sulla linea media. [Equazioni, parametri e limiti geometrici](physics-models.md)
+
+**Verifica interattiva.** In Chromium grafico è stata montata una corda passante su tre pali scelti nel cantiere. Con 0,05 m di lasco, al primo passo sono stati impegnati 3,79 m di corda compresi gli avvolgimenti. Il pannello indicava 76,21 m liberi e 0 N. Le prove automatiche verificano anche l’ordine in pausa, il recupero, il taglio, la giunzione e il reset da desktop e touch emulato. Cinque ricostruzioni del cantiere verificano il rilascio dei 42 corpi e delle mesh. L’hardware mobile fisico resta da provare.
+
+**Riproduzione.** Con Node 24, seguire i comandi del [README](../README.md). Dopo la build, per i soli due banchi quantitativi usare `npm run test:physics -- --grep M2 --reporter=line`. Ogni banco stampa le misure JSON. La suite completa comprende 5 test unitari, 12 test di integrazione in browser e 6 end-to-end.

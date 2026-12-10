@@ -29,12 +29,23 @@ Per usare Chromium di sistema impostare `PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin
 
 [Piano operativo](docs/prototype-plan.md) · [Modelli e unità](docs/physics-models.md) · [Rapporto delle verifiche](docs/milestones.md)
 
-## Comandi del cantiere M1
+## Comandi del cantiere
 
 Trascina per orbitare, usa la rotella o il pizzico per lo zoom. Per spostare il centro della vista usa il trascinamento col tasto destro o due dita. **Centra vista** ripristina l’inquadratura.
 
 Tocca una superficie per scegliere il punto di applicazione. L’elenco consente di selezionare anche i pali più piccoli da tastiera o telefono. Il punto chiaro segue l’oggetto. **Spingi per 0,4 s** impegna un lavoratore a portata, con reazione fisica sul suo corpo. In pausa l’ordine resta in attesa. **Un passo** avanza di 1/60 s. Durante l’esecuzione puoi cambiare velocità, mettere in pausa e osservare massa, velocità, peso e spinta. **Ricomincia** ricostruisce il cantiere iniziale.
 
-Il contorno tratteggiato indica la destinazione. Gli 80 m di corda sono scorta per M2. Il terreno di M1 è rigido e la manodopera permette la sola spinta locale. Il completamento della missione, i compiti di squadra e i salvataggi appartengono alle tappe successive.
+Il contorno tratteggiato indica la destinazione. La scorta iniziale è di 80 m di corda. Il terreno è rigido e la manodopera permette la sola spinta locale. Il completamento della missione, i compiti di squadra e i salvataggi appartengono alle tappe successive.
 
 [Parametri modificabili del cantiere](src/world/scenario.ts)
+
+
+### Corde e legature
+
+Apri **Corde e legature**, seleziona un oggetto, tocca un punto della superficie e premi **Aggiungi punto**. Ripeti per l’altra estremità. I punti intermedi diventano rinvii mobili. **Punto superiore** aiuta a selezionare la superficie da tastiera o touch. Puoi regolare il lasco prima di legare. **Lega al passo** mette in coda l’ordine, che entra in vigore al primo passo di simulazione se i pezzi sono fermi e il percorso è libero.
+
+Per legare due pali scegli **Legatura tra pali** e indica due sezioni vicine a contatto. La legatura consuma due avvolgimenti e può ruotare o cedere sotto carico. Il pannello mostra la forza in N. Selezionando un palo con **Mostra forze** attivo puoi leggere sforzo assiale, momento flettente e utilizzo della sezione centrale.
+
+**Slega** recupera lo spezzone. **Taglia a metà** ne restituisce due. **Giunta spezzoni** unisce i due più lunghi, impegna 0,36 m nella sovrapposizione e riduce la resistenza al nodo. Il contatore indica i metri liberi. Un palo spezzato lascia due frammenti dinamici selezionabili.
+
+[Catalogo dei materiali](src/science/materials.ts) · [Misure e limiti di M2](docs/milestones.md#m2--materiali-e-connessioni)

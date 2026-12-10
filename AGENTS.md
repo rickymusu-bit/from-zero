@@ -4,6 +4,6 @@ Segui il [piano operativo](docs/prototype-plan.md) in ordine di milestone. Manti
 
 Usa Node 24, npm ci, TypeScript strict e il lockfile. Esegui typecheck, lint, test, build, test:physics e test:e2e. Conserva build e WASM statici. Un deploy richiede autorizzazione.
 
-Il cantiere è un unico mondo. Identificatori stabili, geometrie e materiali descrivono gli oggetti. Separa dati SI, adapter Havok, comandi e interfaccia. Ogni forza ha una sorgente fisica. Misura il tempo in passi del solver, rispetta pausa e visibilità della scheda e libera le risorse al reset. Le connessioni future useranno punti locali liberamente scelti.
+Il cantiere è un unico mondo. Identificatori stabili, geometrie e materiali descrivono gli oggetti. Separa dati SI, adapter Havok, comandi e interfaccia. Ogni forza ha una sorgente fisica. Misura il tempo in passi del solver, rispetta pausa e visibilità della scheda e libera le risorse al reset. Le connessioni usano punti locali liberamente scelti. Misura le reazioni dei giunti dopo il solver e conserva metri, masse e velocità quando un collegamento cede. Ripeti i benchmark M2 a 60 e 120 Hz dopo una modifica dei materiali o del motore.
 
 Usa l’italiano nell’interfaccia. Rendi i comandi accessibili su touch. Mantieni fixture, strumenti di laboratorio e criteri di verifica indipendenti dalle configurazioni del giocatore.
