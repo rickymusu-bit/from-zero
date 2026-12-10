@@ -4,3 +4,4 @@
 | --- | --- | --- |
 | A | Typecheck, lint, Vitest, build, Playwright Chromium in dev e sotto `/from-zero/` | Passate. WASM locale, caduta, attrito, cerniera e motore verificati con campioni a passo fisso. |
 | B | Lint, Vitest, typecheck/build, Playwright desktop e profilo touch Pixel 7 | Passate. Preview, aggancio, modifica, prova, reset e annulla/ripeti verificati. |
+| C | Vitest di statica, due bilanci positivi e uno negativo, stima di due oggetti, due sollevamenti e leva insufficiente | Passate. Havok richiede la creazione del vincolo prima di modificarne le collisioni. La culla è guidata e riceve la forza calcolata dalla leva. |

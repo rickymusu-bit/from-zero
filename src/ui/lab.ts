@@ -13,6 +13,7 @@ type TrialFactory = (blueprint: Blueprint, report: TrialReport) => Trial | strin
 export interface LabCallbacks {
   save(blueprint: Blueprint): void
   advance?(blueprint: Blueprint): void
+  advanceLabel?: string
   leave?(): void
   startTrial: TrialFactory
 }
@@ -207,7 +208,8 @@ export class Lab {
     const piece = this.editor.blueprint.find(entry => entry.port === this.selectedPort)
     const port = board.ports.find(candidate => candidate.id === this.selectedPort)
     const part = board.parts.find(candidate => candidate.id === this.selectedPart)
-    const canPlace = Boolean(part && port && accepts(part, port, this.turn) && (!piece || piece.id === this.moving))
+    const canPlace = Boolean(part && port && accepts(part, port, this.turn) && (!piece || piece.id === this.moving) &&
+      (this.moving || available(this.editor.blueprint, part) > 0))
     const shell = node('div', 'lab-shell')
     const bar = node('header', 'topbar')
     bar.append(node('span', 'brand', 'FROM ZERO'), node('span', 'mode-chip', 'Laboratorio'))
@@ -222,7 +224,7 @@ export class Lab {
       button('−', 'far', { title: 'Allontana camera' }), button('+', 'near', { title: 'Avvicina camera' }),
       button('Manuale', 'manual'))
     panel.append(toolbar)
-    if (screen.width < 660) panel.append(node('p', 'rotate-hint', 'Ruota il dispositivo per vedere più spazio di lavoro.'))
+    panel.append(node('p', 'rotate-hint', 'Ruota il dispositivo per vedere più spazio di lavoro.'))
     this.live = node('p', 'feedback', this.feedback)
     this.live.setAttribute('role', 'status')
     if (this.mode === 'edit') {
@@ -264,7 +266,7 @@ export class Lab {
       controls.append(button(this.mode === 'trial' ? 'Ferma e modifica' : 'Torna al banco', 'edit'))
       if (this.mode === 'result') {
         controls.append(button('Ripeti collaudo', 'start'))
-        if (this.advanced && this.callbacks.advance) controls.append(button('Installa nel villaggio', 'advance', { classes: 'primary' }))
+        if (this.advanced && this.callbacks.advance) controls.append(button(this.callbacks.advanceLabel ?? 'Installa nel villaggio', 'advance', { classes: 'primary' }))
       }
       panel.append(controls)
     }

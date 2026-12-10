@@ -4,10 +4,11 @@ import { Vector3 } from '@babylonjs/core/Maths/math.vector'
 import { HavokPlugin } from '@babylonjs/core/Physics/v2/Plugins/havokPlugin'
 import '@babylonjs/core/Physics/joinedPhysicsEngineComponent'
 import Havok from '@babylonjs/havok'
+import { G } from '../science/statics'
 import wasm from '@babylonjs/havok/lib/esm/HavokPhysics.wasm?url'
 
 export const STEP = 1 / 60
-export const GRAVITY = 9.81
+export const GRAVITY = G
 export const MAX_STEPS = 4
 
 export async function createRuntime(canvas: HTMLCanvasElement) {
