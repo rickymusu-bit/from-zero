@@ -48,7 +48,6 @@ export function boulderTrial(art: Art, board: Board, blueprint: Blueprint, repor
 
   let command = 'idle'
   let force = 160
-  let hold = false
   let released = false
   let locked = false
   let maxLift = 0
@@ -60,6 +59,8 @@ export function boulderTrial(art: Art, board: Board, blueprint: Blueprint, repor
   let lastY = plateZero
   let powerForce = 0
   let resistance = 0
+  let effort = 0
+  let peakEffort = 0
   const model = liftModel(lever, settings.handleShort, settings.efficiency, force, 0)
   const baseline = plateZero + 0.05 + 0.275
 
@@ -74,6 +75,7 @@ export function boulderTrial(art: Art, board: Board, blueprint: Blueprint, repor
       if (action === 'brake' && locked) command = 'brake'
     },
     before(dt) {
+      effort = 0
       const raised = plate.mesh.position.y - plateZero
       if (!locked && command === 'lift') {
         elapsedLiftCommand += dt
@@ -81,10 +83,10 @@ export function boulderTrial(art: Art, board: Board, blueprint: Blueprint, repor
           objects.release(liftGuide)
           latch(scene, objects, carriage.body, plate.body, plate.mesh.position.subtract(carriage.mesh.position))
           locked = true
-          hold = true
           command = 'idle'
         } else {
-          const useful = liftModel(lever, settings.handleShort, settings.efficiency, force, raised)
+          effort = force
+          const useful = liftModel(lever, settings.handleShort, settings.efficiency, effort, raised)
           plate.body.applyForce(new Vector3(0, useful.forceOut, 0), plate.mesh.position)
         }
       }
@@ -98,6 +100,7 @@ export function boulderTrial(art: Art, board: Board, blueprint: Blueprint, repor
       const speed = carriage.body.getLinearVelocity().x
       if (command === 'drive' && carriage.mesh.position.x >= settings.endMin + 0.15) command = 'brake'
       if (command === 'drive') powerForce = Math.min(force, Math.max(0, 180 * (1.3 - speed)))
+      effort = powerForce
       const coefficient = command === 'brake' ? settings.brake : settings.rolling
       resistance = Math.sign(speed) * Math.min(coefficient * G * (settings.cartMass + settings.cradleMass + settings.mass), Math.abs(speed) * 650)
       carriage.body.applyForce(new Vector3(powerForce - resistance, 0, 0), carriage.mesh.position)
@@ -117,6 +120,7 @@ export function boulderTrial(art: Art, board: Board, blueprint: Blueprint, repor
       }
       lastX = carriage.mesh.position.x
       lastY = plate.mesh.position.y
+      peakEffort = Math.max(peakEffort, effort)
       const rockLift = rock.mesh.position.y - baseline
       maxLift = Math.max(maxLift, rockLift)
       const speed = rock.body.getLinearVelocity().length()
@@ -126,7 +130,7 @@ export function boulderTrial(art: Art, board: Board, blueprint: Blueprint, repor
       for (const wheel of wheels) wheel.rotation.z = -(carriage.mesh.position.x - settings.start) / 0.175
       pivot.rotation.z = Math.asin(Math.min(raised / settings.handleShort, 0.99))
       const readings = [
-        measure('Forza al comando', force, 'N', 0), measure('Sollevamento', maxLift, 'm', 3),
+        measure('Picco di forza', peakEffort, 'N', 0), measure('Sollevamento', maxLift, 'm', 3),
         measure('Corsa del manico', raised * model.ratio, 'm'), measure('Distanza', carriage.mesh.position.x - settings.start, 'm'),
         measure('Lavoro immesso', inputWork, 'J', 1), measure('Lavoro dissipato stimato', dissipated, 'J', 1),
       ]
@@ -141,7 +145,7 @@ export function boulderTrial(art: Art, board: Board, blueprint: Blueprint, repor
       }
       return {
         readings, message: !locked ? 'Regola la forza e aziona la leva per sollevare la culla.' :
-          hold && !released ? 'Culla bloccata. Premi Avanza per raggiungere la piazzola.' : 'Trasporta il masso fino alla piazzola.',
+          !released ? 'Culla bloccata. Premi Avanza per raggiungere la piazzola.' : 'Trasporta il masso fino alla piazzola.',
       }
     },
   }, report, () => [mark, ...railLines].forEach(mesh => mesh.dispose()))

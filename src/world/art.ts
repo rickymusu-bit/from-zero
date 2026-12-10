@@ -1,5 +1,5 @@
 import { Color3 } from '@babylonjs/core/Maths/math.color'
-import { Vector3 } from '@babylonjs/core/Maths/math.vector'
+import { Matrix, Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector'
 import { MeshBuilder } from '@babylonjs/core/Meshes/meshBuilder'
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial'
 import type { Mesh } from '@babylonjs/core/Meshes/mesh'
@@ -20,7 +20,7 @@ export class Art {
       material = new StandardMaterial(id, this.scene)
       const tone = Color3.FromHexString(color)
       material.diffuseColor = tone
-      material.emissiveColor = tone.scale(0.11)
+      material.emissiveColor = tone.scale(0.06)
       material.specularColor = Color3.Black()
       material.alpha = opacity
       this.materials.set(id, material)
@@ -63,4 +63,3 @@ export class Art {
   private readonly rotationMatrix = Matrix.Identity()
 }
 
-import { Matrix, Quaternion } from '@babylonjs/core/Maths/math.vector'

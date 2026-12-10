@@ -7,11 +7,11 @@ export const colors = {
 
 export const beam: PartSpec = {
   id: 'beam', kind: 'beam', name: 'Trave di legno', shape: 'beam', dimensions: [1.4, 0.16, 0.23],
-  color: colors.wood, mass: 2.58, stock: 3,
+  color: colors.wood, mass: 500 * 1.4 * 0.16 * 0.23, stock: 3,
 }
 export const block: PartSpec = {
   id: 'block', kind: 'block', name: 'Blocco di pietra', shape: 'box', dimensions: [0.35, 0.35, 0.35],
-  color: colors.rock, mass: 107.19, stock: 3,
+  color: colors.rock, mass: 2500 * 0.35 ** 3, stock: 3,
 }
 export const axle: PartSpec = {
   id: 'axle', kind: 'axle', name: 'Asse', shape: 'beam', dimensions: [0.65, 0.11, 0.11],

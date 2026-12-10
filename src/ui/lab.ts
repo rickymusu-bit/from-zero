@@ -164,7 +164,7 @@ export class Lab {
       case 'reset': this.editor.reset(); this.moving = undefined; break
       case 'undo': this.editor.undo(); this.moving = undefined; break
       case 'redo': this.editor.redo(); this.moving = undefined; break
-      case 'save': this.callbacks.save(this.editor.blueprint); this.feedback = 'Progetto pronto per il salvataggio.'; break
+      case 'save': this.callbacks.save(this.editor.blueprint); this.feedback = 'Richiesta di salvataggio inviata.'; break
     }
     this.render()
   }
@@ -210,6 +210,10 @@ export class Lab {
     const part = board.parts.find(candidate => candidate.id === this.selectedPart)
     const canPlace = Boolean(part && port && accepts(part, port, this.turn) && (!piece || piece.id === this.moving) &&
       (this.moving || available(this.editor.blueprint, part) > 0))
+    const previousPanel = this.root.querySelector<HTMLElement>('.lab-panel')
+    const previousScroll = previousPanel?.querySelector<HTMLElement>('.lab-content')?.scrollTop ?? 0
+    const focus = document.activeElement instanceof HTMLElement && this.root.contains(document.activeElement)
+      ? document.activeElement : null
     const shell = node('div', 'lab-shell')
     const bar = node('header', 'topbar')
     bar.append(node('span', 'brand', 'FROM ZERO'), node('span', 'mode-chip', 'Laboratorio'))
@@ -218,13 +222,16 @@ export class Lab {
 
     const panel = node('section', 'lab-panel')
     panel.setAttribute('aria-label', 'Banco di progettazione')
-    panel.append(node('h1', undefined, name), node('p', 'goal', goal))
+    panel.dataset.mode = this.mode
+    const content = node('div', 'lab-content')
+    panel.append(content)
+    content.append(node('h1', undefined, name), node('p', 'goal', goal))
     const toolbar = node('div', 'button-row camera-buttons')
     toolbar.append(button('↶', 'left', { title: 'Ruota camera a sinistra' }), button('↷', 'right', { title: 'Ruota camera a destra' }),
       button('−', 'far', { title: 'Allontana camera' }), button('+', 'near', { title: 'Avvicina camera' }),
       button('Manuale', 'manual'))
-    panel.append(toolbar)
-    panel.append(node('p', 'rotate-hint', 'Ruota il dispositivo per vedere più spazio di lavoro.'))
+    content.append(toolbar)
+    content.append(node('p', 'rotate-hint', 'Ruota il dispositivo per vedere più spazio di lavoro.'))
     this.live = node('p', 'feedback', this.feedback)
     this.live.setAttribute('role', 'status')
     if (this.mode === 'edit') {
@@ -255,13 +262,16 @@ export class Lab {
       const controls = node('div', 'button-row')
       controls.append(button('Annulla', 'undo', { disabled: !this.editor.canUndo }), button('Ripeti', 'redo', { disabled: !this.editor.canRedo }),
         button('Svuota banco', 'reset', { disabled: this.editor.blueprint.length === 0 }), button('Salva', 'save'))
-      panel.append(fields, add, modify, controls, this.live, button('Avvia collaudo', 'start', { classes: 'primary wide' }))
+      content.append(fields, add, modify, controls, this.live)
+      panel.append(button('Avvia collaudo', 'start', { classes: 'primary wide' }))
+      this.world.layout(this.station)
       this.world.draw(board, this.editor.blueprint, this.selectedPort, this.selectedPart, this.turn)
     } else {
       this.world.clearPreview()
+      this.world.clearScenery()
       this.readings = node('dl', 'readings')
-      panel.append(this.readings, this.live)
-      if (this.mode === 'trial') this.renderTrialControls(panel)
+      content.append(this.readings, this.live)
+      if (this.mode === 'trial') this.renderTrialControls(content)
       const controls = node('div', 'button-row')
       controls.append(button(this.mode === 'trial' ? 'Ferma e modifica' : 'Torna al banco', 'edit'))
       if (this.mode === 'result') {
@@ -277,6 +287,12 @@ export class Lab {
       button('Chiudi', 'close-manual'))
     shell.append(dialog)
     this.root.replaceChildren(shell)
+    if (previousPanel?.dataset.mode === this.mode) content.scrollTop = previousScroll
+    if (focus?.dataset.action) {
+      shell.querySelector<HTMLButtonElement>(`[data-action="${focus.dataset.action}"]:not(:disabled)`)?.focus({ preventScroll: true })
+    } else if (focus instanceof HTMLSelectElement) {
+      shell.querySelector<HTMLSelectElement>(`select[name="${focus.name}"]`)?.focus({ preventScroll: true })
+    }
     if (this.mode !== 'edit') this.updateReadings()
   }
 

@@ -49,15 +49,23 @@ export function energyTrial(
     art.box('albero', [0.14, 0.14, 0.86], [atX, wheelCenter, 0], colors.metal),
   ]
   const rig = wheelMesh(art, config, [atX, wheelCenter, 0], scale)
-  const pinionR = 0.15
+  const pinionR = 0.1
   const gearR = pinionR * ratio
-  const pinion = mill ? gearMesh(art, pinionR, 9, [-0.15, 1.12, 0.15]) : undefined
-  const gear = mill ? gearMesh(art, gearR, 9 * ratio, [-0.15 + pinionR + gearR, 1.12, 0.15]) : undefined
-  const stone = mill ? art.piece('macina', 'disc', [0.72, 0.72, 0.27], [1.65, 0.81, 0.43], colors.rock) : undefined
+  const gearX = atX + pinionR + gearR
+  const gearZ = 0.54
+  const pinion = mill ? gearMesh(art, pinionR, 9, [atX, wheelCenter, gearZ]) : undefined
+  const gear = mill ? gearMesh(art, gearR, 9 * ratio, [gearX, wheelCenter, gearZ]) : undefined
+  const stone = mill ? art.piece('macina', 'disc', [0.72, 0.72, 0.21], [gearX, 0.61, 1.27], colors.rock) : undefined
   if (stone) {
     stone.rotation.x = Math.PI / 2
-    art.box('maniglia', [0.46, 0.065, 0.06], [0, 0, 0.14], colors.wood).parent = stone
-    extra.push(stone, art.box('banco-macina', [0.9, 0.5, 0.93], [1.65, 0.48, 0.44], colors.wood))
+    art.box('maniglia', [0.46, 0.065, 0.06], [0, 0, 0.11], colors.wood).parent = stone
+    extra.push(
+      stone, art.box('banco-macina', [0.9, 0.48, 0.92], [gearX, 0.29, 1.28], colors.wood),
+      art.box('albero-motrice', [0.065, 0.065, 0.58], [atX, wheelCenter, 0.38], colors.metal),
+      art.box('albero-condotto', [0.085, 0.085, 0.77], [gearX, wheelCenter, 0.90], colors.metal),
+      art.box('rinvio-angolare', [0.23, 0.25, 0.28], [gearX, 0.79, 1.27], colors.metal),
+      art.box('montante', [0.14, wheelCenter, 0.17], [gearX, wheelCenter / 2, 0.76], colors.rock),
+    )
   }
   const foam = Array.from({ length: 10 }, (_, index) => {
     const streak = art.box('schiuma', [0.26 + index % 3 * 0.07, 0.01, 0.032],

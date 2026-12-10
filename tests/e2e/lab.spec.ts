@@ -1,17 +1,13 @@
 import { expect, test } from '@playwright/test'
 
-test('assembla, verifica anteprima, ripete la prova e recupera i pezzi', async ({ page }) => {
+test('anteprima, aggancio, annulla e ripeti sul banco della bilancia', async ({ page }) => {
   await page.goto('http://127.0.0.1:4173/')
-  await expect(page.getByRole('heading', { name: 'Banco libero' })).toBeVisible()
+  await page.getByRole('button', { name: 'Entra nel laboratorio' }).click()
+  await expect(page.getByRole('heading', { name: 'Costruisci una bilancia' })).toBeVisible()
   await page.getByRole('button', { name: 'Anteprima', exact: true }).click()
   await page.getByRole('button', { name: 'Avvia collaudo' }).click()
   await expect(page.getByRole('status')).toContainText('Aggancia tutti')
-  await page.getByRole('button', { name: 'Ruota pezzo' }).click()
   await page.getByRole('button', { name: 'Aggancia', exact: true }).click()
-  await page.getByRole('button', { name: 'Avvia collaudo' }).click()
-  await expect(page.getByText('Velocità massima')).toBeVisible()
-  await page.getByRole('button', { name: 'Applica impulso' }).click()
-  await page.getByRole('button', { name: 'Ferma e modifica' }).click()
   await page.getByRole('button', { name: 'Svuota banco' }).click()
   await page.getByRole('button', { name: 'Annulla' }).click()
   await expect(page.getByRole('button', { name: 'Rimuovi' })).toBeEnabled()

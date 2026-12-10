@@ -70,3 +70,78 @@ button:disabled { opacity: .46; cursor: default; }
   .lab-shell { gap: .35rem; }
   .lab-panel { width: min(390px, 45vw); padding: .55rem; }
 }
+
+.game-ui { position: absolute; inset: 0; padding: inherit; }
+.village-hud { position: relative; height: 100%; }
+.village-top { display: flex; align-items: flex-start; justify-content: space-between; gap: .5rem; }
+.village-brand, .village-top-actions { display: flex; align-items: center; gap: .55rem; }
+.village-brand {
+  font: 700 clamp(1.05rem, 3vw, 1.45rem)/1 Georgia, serif; letter-spacing: .13em;
+  color: #fff3d3; padding: .56rem .8rem; border-radius: .65rem;
+  background: #192d24e8; border: 1px solid #fff3d642; white-space: nowrap;
+}
+.brand-symbol {
+  width: 1.85rem; height: 1.85rem; display: grid; place-items: center;
+  font: 700 1.7rem/.75 Georgia, serif; color: var(--accent);
+}
+.village-top-actions, .objective, .movement-pad { pointer-events: auto; }
+.village-top-actions button { background: #162a23e8; }
+.objective {
+  width: min(390px, 42vw); position: absolute; left: 0; bottom: 0;
+  border: 1px solid #fff3d64f; border-radius: .78rem;
+  padding: clamp(.85rem, 1.7vw, 1.4rem); background: #172a22ed;
+  box-shadow: 0 10px 38px #112c2560;
+}
+.objective-caption { margin: 0 0 .45rem; color: var(--accent); font-size: .79rem; letter-spacing: .065em; }
+.objective h1 { margin: 0 0 .45rem; font: 700 clamp(1.4rem, 3.2vw, 2.45rem)/1.03 Georgia, serif; }
+.objective-detail, .explore-help { margin: .35rem 0 .75rem; font-size: .9rem; color: var(--muted); line-height: 1.38; }
+.explore-help { margin-bottom: 0; font-size: .75rem; }
+.movement-pad { display: none; position: absolute; right: 0; bottom: 0; gap: .22rem; }
+.movement-pad button { min-width: 44px; padding: .45rem; font-size: 1.1rem; touch-action: none; user-select: none; }
+.movement-pad [data-move="up"] { grid-area: up; }
+.movement-pad [data-move="left"] { grid-area: left; }
+.movement-pad [data-move="down"] { grid-area: down; }
+.movement-pad [data-move="right"] { grid-area: right; }
+button.pressed { background: var(--accent); color: #263023; }
+.notebook h2, .manual h2 { font-family: Georgia, serif; margin-top: 0; }
+.missions { padding: 0; list-style: none; }
+.missions li {
+  display: grid; align-items: center; grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: .6rem; padding: .4rem 0; border-top: 1px solid var(--line); min-height: 48px;
+}
+.missions small, .notebook-location { color: var(--muted); }
+.saved-warning {
+  position: absolute; top: max(4.5rem, env(safe-area-inset-top)); right: 1rem; margin: 0;
+  width: min(360px, calc(100% - 2rem)); border-radius: .45rem; padding: .7rem;
+  color: #ffe5b6; background: #432d23ee; pointer-events: none;
+}
+#world:focus { outline: none; }
+@media (pointer: coarse) {
+  .explore-help { display: none; }
+  .movement-pad { display: grid; grid-template-areas: '. up .' 'left down right'; }
+}
+@media (max-width: 660px) and (orientation: portrait) {
+  .village-top { flex-wrap: wrap; }
+  .village-brand { padding: .42rem .55rem; }
+  .village-top-actions { gap: .35rem; }
+  .village-top-actions button { font-size: .78rem; padding-inline: .5rem; }
+  .objective { width: min(340px, 100%); bottom: 6.35rem; padding: .78rem; }
+  .objective-detail { font-size: .83rem; }
+  .movement-pad { inset-inline: auto 0; }
+  .missions li { grid-template-columns: minmax(0, 1fr) auto; gap: .4rem; }
+  .missions small { grid-column: 1; }
+  .missions button { grid-column: 2; grid-row: span 2; }
+}
+
+.lab-panel { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+.lab-panel > .button-row, .lab-panel > .wide { flex-shrink: 0; }
+.lab-panel > .wide { margin-top: .44rem; }
+.lab-content { overflow-y: auto; min-height: 0; overscroll-behavior: contain; scrollbar-width: thin; }
+@media (max-width: 660px) and (orientation: portrait) {
+  .lab-shell .mode-chip { display: none; }
+  .lab-shell .topbar button { padding-inline: .5rem; font-size: .79rem; }
+}
+#interface > [role="alert"] {
+  pointer-events: auto; width: min(460px, 100%); background: var(--panel);
+  border: 1px solid var(--line); border-radius: .65rem; padding: 1rem; line-height: 1.5;
+}

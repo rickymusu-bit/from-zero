@@ -12,14 +12,21 @@ export const GRAVITY = G
 export const MAX_STEPS = 4
 
 export async function createRuntime(canvas: HTMLCanvasElement) {
-  const engine = new Engine(canvas, true, {
-    deterministicLockstep: true,
-    lockstepMaxSteps: MAX_STEPS,
-    timeStep: STEP,
-  })
+  const coarsePointer = matchMedia('(pointer: coarse)').matches
+  const unsupported = 'Il gioco richiede WebGL 2. Usa un browser compatibile con l’accelerazione grafica attiva.'
+  let engine: Engine
+  try {
+    engine = new Engine(canvas, !coarsePointer, {
+      deterministicLockstep: true,
+      lockstepMaxSteps: MAX_STEPS,
+      timeStep: STEP,
+    })
+  } catch (cause) {
+    throw new Error(unsupported, { cause })
+  }
   if (engine.webGLVersion < 2) {
     engine.dispose()
-    throw new Error('Il gioco richiede un browser con WebGL 2 e accelerazione grafica.')
+    throw new Error(unsupported)
   }
 
   const scene = new Scene(engine)
@@ -41,10 +48,29 @@ export async function createRuntime(canvas: HTMLCanvasElement) {
   scene.physicsEnabled = false
   let resumed = false
   const onVisibility = () => { resumed = true }
+  let quality: 'auto' | 'low' = 'auto'
+  let scaling = 1
+  let frameCount = 0
+  let sampleTime = 0
   const resize = () => {
-    const ratio = window.devicePixelRatio || 1
-    engine.setHardwareScalingLevel(Math.max(1, ratio / (matchMedia('(pointer: coarse)').matches ? 1 : 1.5)))
+    const cap = quality === 'low' ? 850 : coarsePointer ? 1100 : 1600
+    engine.setHardwareScalingLevel(Math.max(quality === 'low' ? 1.45 : scaling, canvas.clientWidth / cap))
     engine.resize()
+  }
+  const sampleFrames = () => {
+    if (quality !== 'auto' || scaling >= 1.72) return
+    const elapsed = engine.getDeltaTime()
+    if (elapsed <= 0 || elapsed > 150) return
+    frameCount++
+    sampleTime += elapsed
+    if (sampleTime < 1300) return
+    const minimum = coarsePointer ? 30 : 45
+    if (frameCount * 1000 / sampleTime < minimum) {
+      scaling = Math.min(1.72, scaling * 1.25)
+      resize()
+    }
+    frameCount = 0
+    sampleTime = 0
   }
   document.addEventListener('visibilitychange', onVisibility)
   window.addEventListener('resize', resize)
@@ -53,9 +79,17 @@ export async function createRuntime(canvas: HTMLCanvasElement) {
   return {
     engine,
     scene,
+    setQuality(value: 'auto' | 'low') {
+      quality = value
+      scaling = 1
+      frameCount = 0
+      sampleTime = 0
+      resize()
+    },
     run(beforeRender?: () => void) {
       engine.runRenderLoop(() => {
         if (document.hidden) return
+        if (!resumed) sampleFrames()
         beforeRender?.()
         scene.render(true, resumed)
         resumed = false
