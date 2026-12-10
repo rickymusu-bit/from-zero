@@ -53,6 +53,7 @@ export class Lab {
       this.act(shortcut)
     })
     world.setVisible(true)
+    world.viewStation(station)
     this.render()
   }
 

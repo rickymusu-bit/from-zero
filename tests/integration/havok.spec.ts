@@ -18,3 +18,27 @@ for (const url of ['http://127.0.0.1:4173/', 'http://127.0.0.1:4174/from-zero/']
     expect(data.motorSpeed).toBeCloseTo(1.5, 1)
   })
 }
+
+test('il campionamento rimane coerente a 30 frame al secondo', async ({ page }) => {
+  await page.addInitScript(() => {
+    const schedule = window.requestAnimationFrame.bind(window)
+    window.requestAnimationFrame = callback => schedule(() => schedule(callback))
+  })
+  await page.goto('http://127.0.0.1:4173/?diagnostica=1')
+  const status = page.getByRole('status')
+  await expect(status).toContainText('"steps":120', { timeout: 30_000 })
+  const data = JSON.parse((await status.textContent())!)
+  expect(data.seconds).toBe(2)
+  expect(data.fallAtHalf).toBeCloseTo(1.73, 1)
+  expect(data.motorSpeed).toBeCloseTo(1.5, 1)
+})
+
+test('un browser senza WebGL riceve un errore in italiano', async ({ browser }) => {
+  const page = await browser.newPage()
+  await page.addInitScript(() => {
+    HTMLCanvasElement.prototype.getContext = (() => null) as typeof HTMLCanvasElement.prototype.getContext
+  })
+  await page.goto('http://127.0.0.1:4174/from-zero/')
+  await expect(page.getByRole('alert')).toContainText('Il gioco richiede WebGL 2')
+  await page.close()
+})

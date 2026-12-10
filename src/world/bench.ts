@@ -69,6 +69,12 @@ export class BenchScene {
     }
   }
 
+  viewStation(station: Station) {
+    this.camera.alpha = station.id === 'mill' ? -0.83 : -Math.PI / 2
+    this.camera.beta = 0.92
+    this.camera.radius = station.id === 'water' || station.id === 'mill' ? 8.6 : 10.5
+  }
+
   frameCamera() {
     const portrait = this.canvas.clientWidth <= 660 && this.canvas.clientHeight > this.canvas.clientWidth
     this.camera.fovMode = portrait ? Camera.FOVMODE_HORIZONTAL_FIXED : Camera.FOVMODE_VERTICAL_FIXED

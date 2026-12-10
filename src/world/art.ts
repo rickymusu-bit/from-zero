@@ -62,4 +62,3 @@ export class Art {
   private readonly rotation = Quaternion.RotationAxis(Vector3.Right(), Math.PI / 2)
   private readonly rotationMatrix = Matrix.Identity()
 }
-

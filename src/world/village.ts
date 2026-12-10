@@ -4,7 +4,8 @@ import { Vector3 } from '@babylonjs/core/Maths/math.vector'
 import { MeshBuilder } from '@babylonjs/core/Meshes/meshBuilder'
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode'
 import { Scene } from '@babylonjs/core/scene'
-import type { Mesh } from '@babylonjs/core/Meshes/mesh'
+import { Mesh } from '@babylonjs/core/Meshes/mesh'
+import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData'
 import type { Point } from '../construction/blueprint'
 import type { Blueprint } from '../construction/blueprint'
 import type { CampaignMission } from '../persistence/snapshot'
@@ -113,6 +114,11 @@ export class Village {
 
   private house(x: number, z: number, width: number, depth: number, roof: string, workshop = false) {
     const body = 1.6
+    const roofPitch = 0.52
+    const halfRun = width / 2 + 0.19
+    const ridge = 1.72 + width / 2 * Math.tan(roofPitch) + 0.045
+    const roofMiddle = ridge - halfRun / 2 * Math.tan(roofPitch)
+    const roofSlab = halfRun / Math.cos(roofPitch)
     this.obstacles.push({ x, z, width: width + 0.15, depth: depth + 0.14 })
     this.box('fondazione', [width + 0.1, 0.24, depth + 0.1], [x, 0.10, z], landscape.stone)
     this.box('parete', [width, body, depth], [x, 0.92, z], workshop ? '#d6c6a0' : landscape.plaster)
@@ -120,26 +126,33 @@ export class Village {
       for (const edge of [-1, 1]) {
         this.box('montante', [0.12, body, 0.12], [x + side * (width / 2 - 0.04), 0.96, z + edge * depth / 2], landscape.frame)
       }
-      const top = this.box('falda', [width * 0.62, 0.12, depth + 0.42],
-        [x + side * width * 0.26, 1.92, z], roof)
-      top.rotation.z = -side * 0.52
+      const top = this.box('falda', [roofSlab, 0.11, depth + 0.42],
+        [x + side * halfRun / 2, roofMiddle, z], roof)
+      top.rotation.z = -side * roofPitch
       for (let index = 0; index < 5; index++) {
-        const seam = this.box('listello', [width * 0.6, 0.035, 0.026],
-          [x + side * width * 0.26, 1.991, z + (index - 2) * depth / 4], workshop ? '#5d8072' : '#a88057')
+        const seam = this.box('listello', [roofSlab, 0.034, 0.026],
+          [x + side * halfRun / 2, roofMiddle + 0.068, z + (index - 2) * depth / 4], workshop ? '#5d8072' : '#a88057')
         seam.rotation.z = top.rotation.z
       }
       this.box('cornice', [0.57, 0.53, 0.065], [x + side * width * 0.32, 1.06, z + depth / 2], landscape.frame)
       this.box('vetro', [0.42, 0.38, 0.069], [x + side * width * 0.32, 1.06, z + depth / 2 + 0.035], '#dcb979')
       this.box('infisso', [0.044, 0.39, 0.04], [x + side * width * 0.32, 1.06, z + depth / 2 + 0.072], landscape.frame)
     }
-    const gable = MeshBuilder.CreateCylinder('timpano', { diameter: width * 1.15, height: depth, tessellation: 3 }, this.art.scene)
-    gable.position.set(x, 1.63, z)
-    gable.rotation.x = Math.PI / 2
-    gable.rotation.y = Math.PI / 6
-    gable.scaling.set(1, 1, 0.39)
+    const positions = [-width / 2, 1.68, -depth / 2, 0, ridge - 0.05, -depth / 2, width / 2, 1.68, -depth / 2,
+      -width / 2, 1.68, depth / 2, 0, ridge - 0.05, depth / 2, width / 2, 1.68, depth / 2]
+    const indices = [0, 1, 2, 3, 5, 4, 0, 3, 4, 0, 4, 1, 1, 4, 5, 1, 5, 2]
+    const normals: number[] = []
+    VertexData.ComputeNormals(positions, indices, normals)
+    const vertex = new VertexData()
+    vertex.positions = positions
+    vertex.indices = indices
+    vertex.normals = normals
+    const gable = new Mesh('timpano', this.art.scene)
+    vertex.applyToMesh(gable)
+    gable.position.set(x, 0, z)
     this.art.paint(gable, workshop ? '#bdac85' : '#c8a07b')
     gable.parent = this.root
-    this.box('colmo', [0.13, 0.13, depth + 0.43], [x, 1.92 + width * 0.15, z], roof)
+    this.box('colmo', [0.13, 0.13, depth + 0.43], [x, ridge, z], roof)
     this.box('porta', [workshop ? 0.86 : 0.59, 1.18, 0.10], [x, 0.69, z + depth / 2 + 0.05], workshop ? '#375e53' : landscape.frame)
     this.box('gradino', [1.12, 0.10, 0.38], [x, 0.04, z + depth / 2 + 0.22], landscape.stone)
     if (workshop) {
