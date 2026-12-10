@@ -6,7 +6,7 @@ import { PhysicsAggregate } from '@babylonjs/core/Physics/v2/physicsAggregate'
 import { PhysicsShapeType } from '@babylonjs/core/Physics/v2/IPhysicsEnginePlugin'
 import type { PhysicsConstraint } from '@babylonjs/core/Physics/v2/physicsConstraint'
 
-export class TrialObjects {
+export class RigidBodies {
   private readonly aggregates: PhysicsAggregate[] = []
   private readonly meshes: Mesh[] = []
   private readonly constraints = new Set<PhysicsConstraint>()
@@ -20,7 +20,7 @@ export class TrialObjects {
   }
 
   add(mesh: Mesh, mass: number, friction: number, shape = PhysicsShapeType.BOX) {
-    if (this.aggregates.length >= 60) throw new Error('Troppi corpi nel banco')
+    if (this.aggregates.length >= 60) throw new Error('Limite dei corpi fisici raggiunto')
     mesh.rotationQuaternion ??= Quaternion.FromEulerVector(mesh.rotation)
     const aggregate = new PhysicsAggregate(mesh, shape, { mass, friction, restitution: 0 }, this.scene)
     this.meshes.push(mesh)
@@ -30,10 +30,6 @@ export class TrialObjects {
 
   joint(constraint: PhysicsConstraint) {
     this.constraints.add(constraint)
-  }
-
-  release(constraint: PhysicsConstraint) {
-    if (this.constraints.delete(constraint)) constraint.dispose()
   }
 
   dispose() {

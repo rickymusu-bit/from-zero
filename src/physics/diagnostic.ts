@@ -5,14 +5,14 @@ import {
   Physics6DoFConstraint,
 } from '@babylonjs/core/Physics/v2/physicsConstraint'
 import { PhysicsConstraintAxis as Axis, PhysicsConstraintMotorType } from '@babylonjs/core/Physics/v2/IPhysicsEnginePlugin'
-import { TrialObjects } from './objects'
+import { RigidBodies } from './objects'
 import { STEP } from './runtime'
 import type { Runtime } from './runtime'
 
 export function runDiagnostic({ scene, run }: Runtime, report: (message: string) => void) {
   new ArcRotateCamera('diagnostic', -1.2, 1, 16, new Vector3(1, 1, 0), scene)
   new HemisphericLight('light', Vector3.Up(), scene)
-  const objects = new TrialObjects(scene)
+  const objects = new RigidBodies(scene)
   objects.box('ground', new Vector3(0, -0.5, 0), new Vector3(40, 1, 12), 0)
   const drop = objects.box('drop', new Vector3(0, 3, 0), Vector3.One(), 1)
   const slide = objects.box('slide', new Vector3(0, 0.51, 2), Vector3.One(), 1)

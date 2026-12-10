@@ -7,8 +7,8 @@ import Havok from '@babylonjs/havok'
 import wasm from '@babylonjs/havok/lib/esm/HavokPhysics.wasm?url'
 
 import { MAX_STEPS, STEP } from './clock'
+import { GRAVITY } from '../science/units'
 export { STEP }
-export const GRAVITY = 9.81
 
 export async function createRuntime(canvas: HTMLCanvasElement) {
   const coarsePointer = matchMedia('(pointer: coarse)').matches
@@ -47,17 +47,16 @@ export async function createRuntime(canvas: HTMLCanvasElement) {
   scene.physicsEnabled = false
   let resumed = false
   const onVisibility = () => { resumed = true }
-  let quality: 'auto' | 'low' = 'auto'
   let scaling = 1
   let frameCount = 0
   let sampleTime = 0
   const resize = () => {
-    const cap = quality === 'low' ? 850 : coarsePointer ? 1100 : 1600
-    engine.setHardwareScalingLevel(Math.max(quality === 'low' ? 1.45 : scaling, canvas.clientWidth / cap))
+    const cap = coarsePointer ? 1100 : 1600
+    engine.setHardwareScalingLevel(Math.max(scaling, canvas.clientWidth / cap))
     engine.resize()
   }
   const sampleFrames = () => {
-    if (quality !== 'auto' || scaling >= 1.72) return
+    if (scaling >= 1.72) return
     const elapsed = engine.getDeltaTime()
     if (elapsed <= 0 || elapsed > 150) return
     frameCount++
@@ -78,18 +77,11 @@ export async function createRuntime(canvas: HTMLCanvasElement) {
   return {
     engine,
     scene,
-    setQuality(value: 'auto' | 'low') {
-      quality = value
-      scaling = 1
-      frameCount = 0
-      sampleTime = 0
-      resize()
-    },
-    run(beforeRender?: () => void) {
+    run(beforeRender?: (elapsed: number) => void) {
       engine.runRenderLoop(() => {
         if (document.hidden) return
         if (!resumed) sampleFrames()
-        beforeRender?.()
+        beforeRender?.(resumed ? 0 : engine.getDeltaTime() / 1000)
         scene.render(true, resumed)
         resumed = false
       })
