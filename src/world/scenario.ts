@@ -1,11 +1,9 @@
+import { materials } from '../science/materials'
+
 export const site = {
   size: 24,
   ropeMeters: 80,
-  materials: {
-    stone: { density: 1000 / (3 * 0.32 * 0.4), friction: 0.55 },
-    wood: { density: 520, friction: 0.45 },
-    soil: { friction: 0.60 },
-  },
+  materials,
   destination: { x: 1.8, z: 0.7, side: 2 },
   workers: [[-1.6, -1.32], [-3.6, -1.46], [3, -1.45], [0.2, 1.72]],
   push: { mass: 72, reach: 1.15, newtons: 180, watts: 120, seconds: 0.4 },

@@ -23,6 +23,11 @@ export function rigidPiece(scene: Scene, owner: RigidBodies, spec: Piece,
   // Havok's inertia field is I/m in the body's local frame.
   body.setMassProperties({ mass: massProps.mass, inertia: Vector3.FromArray(massProps.inertia).scale(1/massProps.mass),
     inertiaOrientation: Quaternion.Identity(), centerOfMass: Vector3.Zero() })
-  return { spec, mesh, body, mass: massProps.mass }
+  return { spec, mesh, body, mass: massProps.mass, inertia: massProps.inertia, assembly: undefined as PieceIdentity | undefined }
 }
 export type RigidPiece = ReturnType<typeof rigidPiece>
+
+interface PieceIdentity { id: string; label: string; mass: number }
+export function pieceIdentity(piece: RigidPiece): PieceIdentity {
+  return piece.assembly ?? { id: piece.spec.id, label: piece.spec.label, mass: piece.mass }
+}
