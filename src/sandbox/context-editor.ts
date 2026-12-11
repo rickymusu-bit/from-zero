@@ -81,6 +81,12 @@ export function pieceEditor(ui:HTMLElement,scene:Scene,world:SandboxWorld,curren
     const left=aside.hidden||mobile?6:aside.getBoundingClientRect().right+6
     const top=ui.querySelector('header')!.getBoundingClientRect().bottom+4
     const bottom=(mobile&&!aside.hidden?aside:ui.querySelector('footer')!).getBoundingClientRect().top-4
+    // Keep the second part visible while the user picks a face on a phone.
+    if(mobile&&tool==='link'&&aside.hidden){
+      box.style.left=Math.max(6,(rect.width-box.offsetWidth)/2)+'px'
+      box.style.top=Math.max(top,bottom-box.offsetHeight)+'px'
+      return
+    }
     box.style.left=Math.max(left,Math.min(x-box.offsetWidth/2,rect.width-box.offsetWidth-6))+'px'
     const above=upper-box.offsetHeight
     box.style.top=Math.max(top,Math.min(above>=top?above:lower,bottom-box.offsetHeight))+'px'

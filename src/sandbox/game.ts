@@ -84,7 +84,7 @@ export function play(runtime:Runtime,canvas:HTMLCanvasElement,ui:HTMLElement) {
   const rig=linkTools(ui,world,project,feedback,files.record)
   const connected=(id:string)=>project.links?.some(l=>l.a.part===id||l.b.part===id)
   const current=()=>project.parts.find(p=>p.id===selected)
-  let manualLock=false,cameraLocked=false,reopenInspector=false,transforming=false
+  let manualLock=false,cameraLocked=false,reopenInspector=false,contextActive=false
   const inspector=ui.querySelector('aside')!
   function showInspector(open:boolean){
     inspector.hidden=!open;el('tools').setAttribute('aria-expanded',String(open))
@@ -92,13 +92,13 @@ export function play(runtime:Runtime,canvas:HTMLCanvasElement,ui:HTMLElement) {
   }
   const context=pieceEditor(ui,scene,world,current,()=>{
     transforms.cancel();gestures.cancel()
-    const active=!!context.transform()
-    if(active&&!transforming&&!inspector.hidden&&matchMedia('(max-width:680px)').matches){
+    const active=!!(context.transform()||context.link())
+    if(active&&!contextActive&&!inspector.hidden&&matchMedia('(max-width:680px)').matches){
       showInspector(false);reopenInspector=true
     }else if(!active&&reopenInspector){
       showInspector(true);reopenInspector=false
     }
-    transforming=active;syncCamera()
+    contextActive=active;syncCamera()
   })
   function syncCamera(){
     const locked=manualLock||!!context.transform()

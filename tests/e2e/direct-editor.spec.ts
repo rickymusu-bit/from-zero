@@ -93,6 +93,10 @@ test('S5 giunto contestuale fra due pezzi dalla vista',async({page},info)=>{
   await expect(page.locator('#selection option')).toHaveCount(3)
   for(const [kind,label] of [['rigid','Unione rigida'],['hinge','Cerniera'],['rope','Corda']]){
     await page.locator('[data-piece=link]').click();await page.locator('#pieceKind').selectOption(kind)
+    if(touch){
+      await expect(page.locator('aside')).toBeHidden()
+      await expect.poll(async()=>(await page.locator('#pieceTools').boundingBox())!.y).toBeGreaterThan(target.y)
+    }
     await tap(target.x,target.y-12)
     await expect(page.locator('#feedback')).toHaveText('Collegamento aggiunto.')
     await page.locator('[data-tab=links]').click();await expect(page.locator('#linkList')).toContainText(label)
