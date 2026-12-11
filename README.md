@@ -10,7 +10,7 @@ In **Solidi** scegli **Legno** e **Parallelepipedo**, poi tocca il terreno. Appa
 
 Vicino al pezzo trovi **Dimensioni**, **Sposta**, **Ruota** e **Collega**. In **Dimensioni** scrivi le misure in metri. Per un movimento preciso scegli un asse e inserisci la distanza con segno o l’angolo in gradi. Ad esempio, con **Sposta**, asse **Y**, distanza **3**, sollevi il pezzo di tre metri. Premi **Simula** per lasciarlo cadere. La quota del centro è visibile durante la prova. Per creare un altro pezzo usa **Nuovo pezzo** o scegli un altro materiale o forma.
 
-Con **Collega**, scegli il tipo di giunto e tocca la faccia del secondo pezzo. Unione rigida e cerniera accostano il primo pezzo alla faccia scelta. La corda collega i pezzi nelle loro posizioni. Il pannello **Giunti** consente anche di scegliere liberamente entrambi gli attacchi, l’asse della cerniera, il lasco e il diametro della corda.
+Con **Collega**, scegli il tipo di giunto e tocca la faccia del secondo pezzo. Unione rigida e cerniera accostano il primo pezzo alla faccia scelta. La corda lega le due superfici rivolte l’una verso l’altra e conserva le posizioni dei pezzi. Il pannello **Giunti** consente anche di scegliere liberamente entrambi gli attacchi, l’asse della cerniera, il lasco e il diametro della corda.
 
 **Editor numerico e maniglie** contiene pose assolute, snap, duplicazione e cancellazione. **Misure** contiene metro, goniometro e cronometro. Il pulsante **Strumenti** richiude il pannello per liberare la vista sul telefono.
 

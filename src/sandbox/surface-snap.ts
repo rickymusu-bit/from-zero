@@ -15,6 +15,14 @@ function support(p:Part,direction:Vector3) {
   return new Vector3(d.x*k,sign(d.y)*y/2,d.z*k)
 }
 const rotation=(p:Part)=>Quaternion.FromEulerVector(Vector3.FromArray(p.angles).scale(Math.PI/180))
+function facingPoint(p:Part,toward:Vector3) {
+  const d=toward.applyRotationQuaternion(rotation(p).conjugate()).normalize()
+  const [x,y,z]=p.size
+  const side=Math.hypot(d.x,d.z)
+  const scale=p.shape==='box'?Math.max(Math.abs(d.x)/x,Math.abs(d.y)/y,Math.abs(d.z)/z):
+    p.shape==='sphere'?1/x:Math.max(side/x,Math.abs(d.y)/y)
+  return d.scale(.5/scale)
+}
 export function seated(p:Part,point:Vector3,normal:Vector3) {
   const offset=support(p,normal.negate()).applyRotationQuaternion(rotation(p))
   return tuple(point.add(normal.scale(.001-Vector3.Dot(offset,normal))))
@@ -25,10 +33,12 @@ export function joinAt(world:SandboxWorld,project:Project,source:Part,target:str
   if(target===source.id)throw Error('Tocca un secondo pezzo.')
   const links=project.links??[]
   if(links.length>=120)throw Error('Limite della scena: 120 collegamenti.')
-  const end=toWorld(world.parts.get(target)!,Vector3.FromArray(local)), rope=kind==='rope'
-  const direction=rope?end.subtract(Vector3.FromArray(source.position)).normalize():normal.negate()
+  const other=world.parts.get(target)!,rope=kind==='rope'
+  const direction=rope?other.mesh.position.subtract(Vector3.FromArray(source.position)):normal.negate()
+  const targetPoint=rope?facingPoint(other.p,direction.negate()):Vector3.FromArray(local)
+  const end=toWorld(other,targetPoint)
   const q=rotation(source)
-  let anchor=support(source,direction)
+  let anchor=rope?facingPoint(source,direction):support(source,direction)
   const offset=anchor.applyRotationQuaternion(q)
   const contact=end.add(normal.scale(.001))
   let position=contact.subtract(offset)
@@ -49,7 +59,7 @@ export function joinAt(world:SandboxWorld,project:Project,source:Part,target:str
   if(moving)world.put(next)
   try {
     const start=toWorld(world.parts.get(source.id)!,anchor)
-    const link:Link={id:crypto.randomUUID(),kind,a:{part:source.id,point:tuple(anchor)},b:{part:target,point:local},
+    const link:Link={id:crypto.randomUUID(),kind,a:{part:source.id,point:tuple(anchor)},b:{part:target,point:tuple(targetPoint)},
       axis,rest:rope?Vector3.Distance(start,end)+.1:0,diameter:.012}
     world.validateLink(link)
     links.push(link);world.links=project.links=links

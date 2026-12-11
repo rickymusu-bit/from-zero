@@ -30,7 +30,7 @@ export function pieceEditor(ui:HTMLElement,scene:Scene,world:SandboxWorld,curren
   const axisVector=()=>{const v:Triple=[0,0,0];v[index()]=1;return v}
   function details(){
     byId('pieceAxisLabel').hidden=tool==='size'||tool==='link'&&kind.value!=='hinge'
-    byId('pieceHint').textContent=kind.value==='rope'?'Tocca il pezzo a cui legare la corda.':'Tocca una faccia del secondo pezzo per accostare e collegare il primo.'
+    byId('pieceHint').textContent=kind.value==='rope'?'Tocca il secondo pezzo per legare le due superfici rivolte una verso l’altra.':'Tocca una faccia del secondo pezzo per accostare e collegare il primo.'
   }
   function show(next?:Tool){
     tool=next;dirty=false

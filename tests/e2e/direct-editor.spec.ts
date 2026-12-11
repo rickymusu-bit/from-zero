@@ -90,12 +90,15 @@ test('S5 giunto contestuale fra due pezzi dalla vista',async({page},info)=>{
   await tap(target.x,target.y);await expect(page.locator('#selection option')).toHaveCount(2)
   await page.locator('#material').selectOption('iron');await tap(source.x,source.y)
   await expect(page.locator('#selection option')).toHaveCount(3)
-  await page.locator('[data-piece=link]').click()
-  await tap(target.x,target.y-12)
-  await expect(page.locator('#feedback')).toHaveText('Collegamento aggiunto.')
-  await page.locator('[data-tab=links]').click();await expect(page.locator('#linkList')).toContainText('Unione rigida')
-  await page.locator('[data-tab=project]').click();await page.locator('#undo').click()
-  await page.locator('[data-tab=links]').click();await expect(page.locator('#linkList')).toBeEmpty()
+  for(const [kind,label] of [['rigid','Unione rigida'],['hinge','Cerniera'],['rope','Corda']]){
+    await page.locator('[data-piece=link]').click();await page.locator('#pieceKind').selectOption(kind)
+    await tap(target.x,target.y-12)
+    await expect(page.locator('#feedback')).toHaveText('Collegamento aggiunto.')
+    await page.locator('[data-tab=links]').click();await expect(page.locator('#linkList')).toContainText(label)
+    await page.locator('[data-tab=project]').click();await page.locator('#undo').click()
+    await page.locator('[data-tab=links]').click();await expect(page.locator('#linkList')).toBeEmpty()
+    await page.locator('[data-tab=objects]').click()
+  }
 })
 
 test('S5 Simula acquisisce anche un’anteprima sollevata o segnala una posa invalida',async({page})=>{
