@@ -40,15 +40,19 @@ export function overlaps(scene:Scene,solid:SolidBody) {
     ignoreBody:solid.body,maxDistance:0,shouldHitTriggers:false},new ProximityCastResult(),result)
   return result.hasHit && result.hitDistance < -.002
 }
-export function atmosphere(s:SolidBody,dt:number) {
-  const v = s.body.getLinearVelocity(), speed=v.length()
-  const impulse = new Vector3(0,1.225*s.volume*9.81*dt,0)
+export function airImpulse(p:Part,mass:number,volume:number,v:Vector3,rotation:Quaternion,dt:number) {
+  const speed=v.length()
+  const impulse = new Vector3(0,1.225*volume*9.81*dt,0)
   if (speed>0) {
-    const n = v.scale(1/speed).applyRotationQuaternion(s.mesh.rotationQuaternion!.conjugate())
-    const area = projectedArea(s.p.shape,s.p.size,n)
-    const cd = s.p.shape==='sphere' ? .47 : s.p.shape==='box' ? 1.05 : 1.1
-    const k = .5*1.225*cd*area*speed*dt/s.mass
-    impulse.subtractInPlace(v.scale(s.mass*k/(1+k)))
+    const n = v.scale(1/speed).applyRotationQuaternion(rotation.conjugate())
+    const area = projectedArea(p.shape,p.size,n)
+    const cd = p.shape==='sphere' ? .47 : p.shape==='box' ? 1.05 : 1.1
+    const k = .5*1.225*cd*area*speed*dt/mass
+    impulse.subtractInPlace(v.scale(mass*k/(1+k)))
   }
+  return impulse
+}
+export function atmosphere(s:SolidBody,dt:number) {
+  const impulse=airImpulse(s.p,s.mass,s.volume,s.body.getLinearVelocity(),s.mesh.rotationQuaternion!,dt)
   s.body.applyImpulse(impulse,s.mesh.position)
 }

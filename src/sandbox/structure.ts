@@ -29,7 +29,7 @@ function joint(a:SolidBody,b:SolidBody,pivot:Vector3,axis:Vector3,hinge:boolean)
 }
 
 export function beamAxis(p:Part) {
-  if(p.material==='stone'||p.shape==='disc'||p.shape==='sphere') return -1
+  if(p.fragment||p.material==='stone'||p.shape==='disc'||p.shape==='sphere') return -1
   const i=p.shape==='box'?p.size.indexOf(Math.max(...p.size)):1
   const transverse=Math.max(p.size[(i+1)%3],p.size[(i+2)%3])
   return p.size[i]>=6*transverse ? i : -1

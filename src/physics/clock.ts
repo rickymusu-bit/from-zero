@@ -2,6 +2,7 @@ export const STEP = 1 / 60
 export const MAX_STEPS = 4
 
 export class SimulationClock {
+  constructor(readonly dt = STEP) {}
   ticks = 0
   private remainder = 0
   private playing = false
@@ -14,9 +15,9 @@ export class SimulationClock {
 
   advance(elapsed: number, speed: number, tick: () => void) {
     if (!this.playing) return
-    this.remainder += Math.min(Math.max(0, elapsed) * speed, MAX_STEPS * STEP)
-    while (this.remainder >= STEP) {
-      this.remainder -= STEP
+    this.remainder += Math.min(Math.max(0, elapsed) * speed, MAX_STEPS * this.dt)
+    while (this.remainder >= this.dt) {
+      this.remainder -= this.dt
       this.step(tick)
     }
   }

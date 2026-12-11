@@ -3,6 +3,7 @@ import type { Shape, Solid, Triple } from '../science/solids'
 
 export interface Part {
   id:string
+  fragment?:boolean
   shape:Shape
   material:Solid
   size:Triple
@@ -25,6 +26,7 @@ export interface GroundState {
   columns:[number,number,number][] // index, mass (kg), apparent volume (m³)
 }
 export interface Project {
+  hz?:60|120
   ground?:GroundState
   version:1
   air:boolean
