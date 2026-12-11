@@ -6,7 +6,18 @@ export const soil = {
   batch: 0.1, carry: 18, digRate: 3, depositRate: 4, reach: 1.15,
 } as const
 
+export const groundProfiles = {
+  compact:{looseBearing:soil.looseBearing,denseBearing:soil.denseBearing,repose:soil.repose,slideRate:soil.slideRate,friction:.60},
+  sand:{looseBearing:3500,denseBearing:32000,repose:27*Math.PI/180,slideRate:.50,friction:.40},
+  rock:{looseBearing:Infinity,denseBearing:Infinity,repose:Math.PI/2,slideRate:0,friction:.38},
+}
+export type GroundKind = keyof typeof groundProfiles
 export class SoilGrid {
+  kind:GroundKind='compact'
+  get profile() {return groundProfiles[this.kind]}
+  restoreColumn(i:number,mass:number,volume:number) {
+    this.mass[i]=mass;this.volume[i]=volume;this.mark(i)
+  }
   readonly count: number
   readonly area: Float64Array
   readonly mass: Float64Array
@@ -77,7 +88,8 @@ export class SoilGrid {
   density(i: number) { return this.volume[i]>1e-12 ? this.mass[i]/this.volume[i] : soil.looseDensity }
   bearing(i: number) {
     const compact = (this.density(i)-soil.looseDensity)/(soil.denseDensity-soil.looseDensity)
-    return soil.looseBearing + (soil.denseBearing-soil.looseBearing)*Math.max(0,Math.min(1,compact))
+    if(this.kind==='rock') return Infinity
+    return this.profile.looseBearing + (this.profile.denseBearing-this.profile.looseBearing)*Math.max(0,Math.min(1,compact))
   }
   private mark(i: number) { this.changed.add(i); this.unstable.add(i) }
   dig(i: number, kg: number) {
@@ -132,14 +144,15 @@ export class SoilGrid {
   relax(dt: number, ceiling: (i: number)=>number = () => Infinity) {
     const pending = this.unstable
     this.unstable = new Set()
-    const slope = Math.tan(soil.repose)
+    if(this.kind==='rock') return
+    const slope = Math.tan(this.profile.repose)
     for (const i of pending) for (const j of this.neighbors(i)) {
       if (j<i && pending.has(j)) continue
       const diff = this.height(i)-this.height(j)
       const excess = Math.abs(diff)-slope*Math.hypot(this.x(i)-this.x(j),this.z(i)-this.z(j))
       if (excess<0.0001) continue
       const from=diff>0?i:j, to=from===i?j:i
-      const volume = Math.min(excess/(1/this.area[i]+1/this.area[j]),soil.slideRate*dt*Math.min(this.area[i],this.area[j]))
+      const volume = Math.min(excess/(1/this.area[i]+1/this.area[j]),this.profile.slideRate*dt*Math.min(this.area[i],this.area[j]))
       // Mixing in a column changes its centre of mass. Bound gravitational work
       // before a spontaneous slide, also when the two bulk densities differ.
       const move=Math.min(volume,this.volume[from],Math.max(0,ceiling(to)-this.height(to))*this.area[to])

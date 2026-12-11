@@ -9,7 +9,6 @@ import type { Scene } from '@babylonjs/core/scene'
 import type { Material } from '@babylonjs/core/Materials/material'
 import type { HavokPlugin } from '@babylonjs/core/Physics/v2/Plugins/havokPlugin'
 import { soil, SoilGrid } from '../science/soil'
-import { materials } from '../science/materials'
 
 export interface Mobile { mesh: Mesh; body: PhysicsBody }
 const divisions = 24
@@ -41,7 +40,7 @@ export function groundSurface(scene: Scene, grid: SoilGrid, material?: Material)
     const body = new PhysicsBody(mesh,PhysicsMotionType.STATIC,false,scene)
     const shape = () => {
       const s = new PhysicsShapeMesh(mesh,scene)
-      s.material={friction:materials.soil.friction,restitution:0}
+      s.material={friction:grid.profile.friction,restitution:0}
       return s
     }
     body.shape=shape()

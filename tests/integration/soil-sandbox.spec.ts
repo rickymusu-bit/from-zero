@@ -1,0 +1,17 @@
+import {expect,test} from '@playwright/test'
+for(const dt of [1/60,1/120])test('S3 portanza, deposito e appoggi a '+1/dt+' Hz',async({page})=>{
+  await page.goto('http://127.0.0.1:4183/tests/integration/soil-sandbox.html?dt='+dt)
+  const out=page.locator('output')
+  await expect(out).not.toBeEmpty()
+  const raw=await out.textContent();console.log(raw)
+  const d=JSON.parse(raw!)
+  for(const s of [d.compact,d.sand,d.rock]) expect(Math.abs(s.balance)).toBeLessThan(1e-6)
+  expect(d.sand.surface).toBeLessThan(d.compact.surface-.005)
+  expect(d.sand.height).toBeLessThan(d.compact.height-.005)
+  expect(d.rock.surface).toBeCloseTo(0,8)
+  expect(Math.abs(d.balance)).toBeLessThan(1e-6)
+  expect(d.stock).toBeCloseTo(d.dug-d.filled,8)
+  expect(d.leveled).toBeGreaterThan(0)
+  expect(d.rayError).toBeLessThan(.002);expect(d.fallen).toBeGreaterThan(.15)
+  expect(d.rockRefused&&d.blocked).toBe(true)
+})

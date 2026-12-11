@@ -19,7 +19,13 @@ export interface Link {
   rest:number
   diameter:number
 }
+export interface GroundState {
+  kind:import('../science/soil').GroundKind
+  stock:number
+  columns:[number,number,number][] // index, mass (kg), apparent volume (m³)
+}
 export interface Project {
+  ground?:GroundState
   version:1
   air:boolean
   links?:Link[]
