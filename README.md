@@ -1,8 +1,8 @@
 # From Zero · Sandbox fisica
 
-**[Apri la sandbox 3D su GitHub Pages · S6](https://rickymusu-bit.github.io/from-zero/milestones/s6/)**
+**[Apri la sandbox 3D su GitHub Pages · S7](https://rickymusu-bit.github.io/from-zero/milestones/s7/)**
 
-Anteprime precedenti della sandbox · [S0](https://rickymusu-bit.github.io/from-zero/milestones/s0/) · [S1](https://rickymusu-bit.github.io/from-zero/milestones/s1/) · [S2](https://rickymusu-bit.github.io/from-zero/milestones/s2/) · [S3](https://rickymusu-bit.github.io/from-zero/milestones/s3/) · [S4](https://rickymusu-bit.github.io/from-zero/milestones/s4/) · [S5](https://rickymusu-bit.github.io/from-zero/milestones/s5/)
+Anteprime precedenti della sandbox · [S0](https://rickymusu-bit.github.io/from-zero/milestones/s0/) · [S1](https://rickymusu-bit.github.io/from-zero/milestones/s1/) · [S2](https://rickymusu-bit.github.io/from-zero/milestones/s2/) · [S3](https://rickymusu-bit.github.io/from-zero/milestones/s3/) · [S4](https://rickymusu-bit.github.io/from-zero/milestones/s4/) · [S5](https://rickymusu-bit.github.io/from-zero/milestones/s5/) · [S6](https://rickymusu-bit.github.io/from-zero/milestones/s6/)
 
 Prototipo 3D a scala metrica. Il branch `prototype/physics-sandbox` segue il [piano S0–S4](docs/physics-sandbox-plan.md). La vista iniziale apre il terreno vuoto. Trascina sullo spazio libero per orbitare, usa la rotella o due dita per lo zoom, il tasto destro o due dita per spostare il centro. **Passo singolo** avanza di 1/60 s. **Ripristina** torna alla configurazione di costruzione.
 
@@ -16,7 +16,7 @@ Vicino al pezzo trovi **Sposta**, **Ruota**, **Dimensioni**, **Collega**, **Dupl
 
 Il rilascio conferma il gesto. Con un asse selezionato, un trascinamento a destra o in alto aumenta il valore. **Duplica** crea e seleziona una copia libera accanto al pezzo. **Elimina** rimuove il pezzo selezionato. In **Progetto** trovi **Annulla** e **Ripeti**. Per impostare valori esatti apri **Strumenti → Solidi → Editor numerico e maniglie**.
 
-Con **Collega**, scegli il tipo di giunto e tocca la faccia del secondo pezzo. Unione rigida e cerniera accostano il primo pezzo alla faccia scelta. La corda lega le due superfici rivolte l’una verso l’altra e conserva le posizioni dei pezzi. Il pannello **Giunti** consente anche di scegliere liberamente entrambi gli attacchi, l’asse della cerniera, il lasco e il diametro della corda.
+Con **Collega**, scegli il tipo di giunto e tocca la faccia del secondo pezzo. Sul telefono le opzioni del collegamento si spostano sopra la barra inferiore per lasciare visibile la scena. Unione rigida e cerniera accostano il primo pezzo alla faccia scelta. La corda lega le due superfici rivolte l’una verso l’altra e conserva le posizioni dei pezzi. Il pannello **Giunti** consente anche di scegliere liberamente entrambi gli attacchi, l’asse della cerniera, il lasco e il diametro della corda.
 
 **Editor numerico e maniglie** contiene pose assolute, snap, duplicazione e cancellazione. **Misure** contiene metro, goniometro e cronometro. Il pulsante **Strumenti** richiude il pannello per liberare la vista sul telefono.
 
