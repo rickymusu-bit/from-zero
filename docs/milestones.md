@@ -164,3 +164,23 @@ L’ingresso predefinito apre il terreno di 24 × 24 m. I test C1 che aprivano l
 - S4: angoli di 90° e 60° entro 0,1°, confronti del progetto salvato e riaperto, conta di corpi e mesh dopo reset. Riportare tempi per passo separati dal rendering.
 
 **Esito S0.** Typecheck, lint e build riusciti. Superati 13 test unitari, 17 test fisici e 14 test end-to-end. Dopo un passo la UI indica 0,017 s e dopo il ripristino 0,000 s su entrambi i profili. La build mantiene l’avviso di Vite sul bundle Babylon superiore a 500 kB.
+
+**Deploy S0.** Sorgenti `cd9098a`, Pages `b142fbe`, stato GitHub `built`. HTML, entry point JavaScript e WASM pubblici verificati byte per byte; SHA-256 della homepage prima e dopo `e090901653f80d4697fe7f0f69dc31546c121d1a0e74aaa9f7fa890bed0c5cd7`. [Apri S0](https://rickymusu-bit.github.io/from-zero/milestones/s0/)
+
+## S1 · Solidi, atmosfera e misure
+
+| Misura | 60 Hz | 120 Hz |
+|---|---:|---:|
+| Sfere legno/ferro da 18 m, primo contatto nel vuoto | 1,917 / 1,917 s | 1,917 / 1,917 s |
+| Stessa prova in aria immobile | 1,967 / 1,917 s | 1,967 / 1,917 s |
+| Quota nel vuoto a 0,5 s (analitica 16,774 m) | 16,765 m | 16,770 m |
+| Traslazione lungo X del blocco di legno sul pendio in 1 s | −0,480 m | −0,443 m |
+| Traslazione lungo X del disco sul pendio in 1 s | −1,358 m | −1,385 m |
+| Velocità angolare del disco dopo 1 s | 10,599 rad/s | 10,572 rad/s |
+| Distanza tra superfici di sfere da 10 cm con centri a 1 m | 0,900 m | 0,900 m |
+
+Il primo banco richiedeva esplicitamente il materiale Babylon prima di costruire il terreno; corretto il bootstrap del banco. I test unitari confrontano dodici combinazioni geometria/materiale e il conteggio temporale a entrambe le frequenze. Il banco WASM usa l’adapter e le operazioni del giocatore. La differenza fra i tempi di caduta in aria è di 50 ms a entrambe le frequenze.
+
+Il test con un punto scelto sulla mesh ha rilevato l’assenza del modulo di ray picking nella build sandbox. Dopo l’import esplicito, il punto selezionato segue il solido in caduta e la cancellazione del pezzo invalida la lettura. Il banco di posa ha verificato il rifiuto della copia esattamente sovrapposta e di una dimensione nulla: resta un solo corpo alla quota iniziale di 2 m. Ispezione della build a 1280 × 720 e nel viewport Pixel 7 in verticale con un cubo sospeso e il pannello aperto.
+
+**Esito S1.** Typecheck, lint e build riusciti, 16 unitari, 19 prove fisiche e 18 prove dell’interfaccia superate. Il telefono usato nel gate è emulato.
