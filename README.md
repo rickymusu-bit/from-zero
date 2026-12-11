@@ -2,6 +2,8 @@
 
 Prototipo 3D a scala metrica. Il branch `prototype/physics-sandbox` segue il [piano S0–S4](docs/physics-sandbox-plan.md). La vista iniziale apre il terreno vuoto. Trascina per orbitare, usa la rotella o due dita per lo zoom, il tasto destro o due dita per spostare il centro. **Passo singolo** avanza di 1/60 s. **Ripristina** torna alla configurazione di costruzione.
 
+In **Solidi** scegli forma e materiale, indica le dimensioni in metri, il centro e gli angoli. **Anteprima** mostra la sagoma: puoi accostarla a una superficie con un tocco oppure regolare i campi prima di **Posa**. Seleziona un pezzo dalla vista o dall’elenco per modificarlo, duplicarlo o eliminarlo. **Misure** contiene metro e cronometro; puoi scegliere punti sulla superficie oppure inserire coordinate mondiali. Il pannello **Strumenti** si richiude per liberare la vista sul telefono.
+
 Le regressioni sono disponibili aggiungendo `?laboratorio=casa`, `?laboratorio=monolite` o `?diagnostica=1` all’URL locale. [Inventario del riuso](docs/sandbox-audit.md) · [Anteprima storica C1](https://rickymusu-bit.github.io/from-zero/milestones/c1/)
 
 ## Avvio

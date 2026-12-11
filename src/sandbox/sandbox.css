@@ -6,3 +6,16 @@
 .sandbox footer { position:absolute; bottom:max(10px,env(safe-area-inset-bottom)); left:50%; transform:translateX(-50%); display:flex; gap:5px; align-items:center; justify-content:center; padding:7px; width:max-content; max-width:calc(100% - 16px); flex-wrap:wrap }
 .sandbox #mode,.sandbox time { font-size:12px; padding:0 4px }
 .sandbox button { min-height:44px }
+.sandbox [hidden] {display:none!important}
+.sandbox aside {position:absolute;top:82px;left:12px;width:280px;max-height:calc(100% - 164px);padding:12px;overflow:auto}
+.sandbox nav,.sandbox .pair,.sandbox .actions,.sandbox .axes {display:flex;gap:6px}
+.sandbox nav {border-bottom:1px solid #62766a;margin-bottom:8px;padding-bottom:8px;flex-wrap:wrap}
+.sandbox fieldset {border:0;padding:0;margin:0;min-width:0}
+.sandbox label {display:grid;gap:3px;color:#d7e3d6;font-size:12px;margin:6px 0;flex:1;min-width:0}
+.sandbox select,.sandbox input {width:100%;min-width:0;color:#f8f3e7;background:#30463d;border:1px solid #73877a;border-radius:4px;padding:5px;font:inherit;min-height:36px}
+.sandbox h3,.sandbox summary {font-size:13px;font-weight:600;margin:10px 0 2px}
+.sandbox output {display:block;font:14px/1.6 monospace;color:#f6cb90}
+.sandbox .actions {flex-wrap:wrap;margin:7px 0}
+.sandbox #feedback {margin:5px 0;min-height:0}
+.sandbox #readings>div {display:flex;align-items:center;justify-content:space-between}
+@media(max-width:680px) { .sandbox aside {top:auto;bottom:115px;max-height:32dvh;left:8px;right:8px;width:auto}.sandbox header {top:6px;left:6px;right:6px}.sandbox h1 {font-size:17px}.sandbox header button {font-size:12px;padding:5px}.sandbox footer {width:calc(100% - 16px)} }

@@ -33,5 +33,11 @@ const common:Part={id:'bloc',material:'wood',shape:'box',size:[.5,.5,.5],positio
 const box=world.put(common),disc=world.put({...common,id:'disco',shape:'disc',size:[.6,.12,.6],position:[5,1.48,-1],angles:[90,0,0]})
 for(let i=0;i<1/dt;i++) world.step(dt)
 const ramp={boxX:box.mesh.position.x,discX:disc.mesh.position.x,omega:disc.body.getAngularVelocity().length()}
+world.restore({version:1,parts:[],air:true})
+const original=world.put({...common,angles:[0,0,0],position:[0,2,0]})
+let collision=false, invalidSize=false
+try { world.put({...original.p,id:'copia'}) } catch { collision=true }
+try { world.put({...original.p,size:[0,1,1]}) } catch { invalidSize=true }
+const rejected={collision,invalidSize,count:world.parts.size,y:world.parts.get('bloc')!.mesh.position.y}
 world.dispose();runtime.dispose()
-document.querySelector('output')!.textContent=JSON.stringify({dt,vacuum,air,ramp})
+document.querySelector('output')!.textContent=JSON.stringify({dt,vacuum,air,ramp,rejected})

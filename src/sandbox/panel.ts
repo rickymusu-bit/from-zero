@@ -1,0 +1,25 @@
+import { shapes,solids } from '../science/solids'
+export const axisFields = (prefix:string,values:number[],labels=['X','Y','Z']) => labels.map((label,i)=>
+  `<label>${label}<input type="number" step="any" id="${prefix}${i}" value="${values[i]}"></label>`).join('')
+const options=(items:Record<string,string>)=>Object.entries(items).map(([v,n])=>`<option value="${v}">${n}</option>`).join('')
+export const panel = `<header><div><small>From Zero</small><h1>Sandbox fisica</h1></div>
+  <div><button id="tools" aria-expanded="true">Strumenti</button> <button id="home">Centra vista</button></div></header>
+  <aside><nav><button data-tab="objects">Solidi</button><button data-tab="measure">Misure</button></nav>
+  <section id="objects">
+  <label>Atmosfera<select id="air"><option value="air">Aria</option><option value="vacuum">Vuoto</option></select></label>
+  <label>Pezzi nel mondo<select id="selection"><option value="">Nuovo pezzo</option></select></label><button id="focus">Inquadra pezzo</button>
+  <fieldset id="editor"><div class="pair"><label>Forma<select id="shape">${options(shapes)}</select></label>
+  <label>Materiale<select id="material">${options(Object.fromEntries(Object.entries(solids).map(([k,v])=>[k,v.label])))}</select></label></div>
+  <h3>Dimensioni · m</h3><div class="axes" id="sizes">${axisFields('size',[1,1,1])}</div>
+  <h3>Centro · m</h3><div class="axes">${axisFields('pos',[0,.5,0])}</div>
+  <h3>Rotazione · °</h3><div class="axes">${axisFields('rot',[0,0,0])}</div>
+  <label>Snap angolare<select id="snap"><option value="0">Libero</option><option>15</option><option>45</option><option>90</option></select></label>
+  <output id="mass"></output><div class="actions"><button id="preview">Anteprima</button><button id="put" class="play">Posa</button>
+  <button id="duplicate">Duplica</button><button id="delete">Elimina</button></div></fieldset></section>
+  <section id="measure" hidden><button id="meter">Metro · scegli due punti</button>
+  <details><summary>Punto nello spazio</summary><div class="axes">${axisFields('point',[0,0,0])}</div><button id="point">Usa coordinate</button></details>
+  <div id="readings"></div><h3>Cronometro</h3><output id="watch"></output>
+  <div class="actions"><button id="watchToggle">Avvia cronometro</button><button id="watchReset">Azzera</button></div></section>
+  <p id="feedback" role="status"></p></aside>
+  <footer><span id="mode"></span><time></time><button id="run" class="play">Simula</button>
+  <button id="step">Passo singolo</button><button id="reset">Ripristina</button></footer>`

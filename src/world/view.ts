@@ -41,7 +41,7 @@ export function yardView(scene: Scene, canvas: HTMLCanvasElement) {
   shadows.usePercentageCloserFiltering = true
   shadows.bias = 0.0007
   shadows.normalBias = 0.012
-  return { home, shadows }
+  return { home, shadows, camera }
 }
 
 // Display glyphs have fixed length for legibility. The HUD gives their magnitude in SI.
