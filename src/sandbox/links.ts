@@ -69,8 +69,11 @@ export function linkTools(root:HTMLElement,world:SandboxWorld,project:Project,fe
       const a={part:sel('bodyA').value,point:xyz('anchorA')},b={part:sel('bodyB').value,point:xyz('anchorB')}
       const pa=resolve(world,a),pb=resolve(world,b)
       if(!pa||!pb) throw Error('Crea e scegli due pezzi.')
-      const link:Link={id:crypto.randomUUID(),kind:sel('kind').value as Link['kind'],a,b,axis:xyz('axis'),
-        rest:Vector3.Distance(pa,pb)+inp('slack').valueAsNumber,diameter:inp('ropeDiameter').valueAsNumber}
+      const kind=sel('kind').value as Link['kind']
+      if(links().length>=120)throw Error('Limite della scena: 120 collegamenti.')
+      const link:Link={id:crypto.randomUUID(),kind,a,b,axis:kind==='hinge'?xyz('axis'):[0,1,0],
+        rest:kind==='rope'?Vector3.Distance(pa,pb)+inp('slack').valueAsNumber:0,
+        diameter:kind==='rope'?inp('ropeDiameter').valueAsNumber:.012}
       world.validateLink(link)
       links().push(link);world.links=links()
       changed();list();draw();feedback('Collegamento aggiunto.')

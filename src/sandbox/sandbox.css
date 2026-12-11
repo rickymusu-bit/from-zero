@@ -19,3 +19,9 @@
 .sandbox #feedback {margin:5px 0;min-height:0}
 .sandbox #readings>div {display:flex;align-items:center;justify-content:space-between}
 @media(max-width:680px) { .sandbox aside {top:auto;bottom:115px;max-height:32dvh;left:8px;right:8px;width:auto}.sandbox header {top:6px;left:6px;right:6px}.sandbox h1 {font-size:17px}.sandbox header button {font-size:12px;padding:5px}.sandbox footer {width:calc(100% - 16px)} }
+.sandbox nav button {flex:1 1 30%;padding:4px 6px}
+.sandbox nav [aria-pressed=true] {border-color:#e4bd80;color:#ffe1a9}
+.sandbox dialog {pointer-events:auto;background:#243b34;color:#eff2e8;border:1px solid #869a84;border-radius:8px;max-width:min(420px,92vw)}
+.sandbox dialog::backdrop {background:#16262299}
+.sandbox #bodyStats,.sandbox #resources {white-space:pre-line;font-size:12px}
+.sandbox .pair label:first-child {flex:1.55}

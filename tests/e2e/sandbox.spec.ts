@@ -37,7 +37,7 @@ test('S1 posa, trasformazione, duplicazione e misure',async({page},info)=>{
   await expect(page.locator('#rot0')).toHaveValue('90')
   await press('#delete');await expect(page.locator('#selection option')).toHaveCount(2)
   await press('[data-tab="measure"]')
-  await press('#meter');await press('summary');await press('#point')
+  await press('#meter');await press('#measure summary');await press('#point')
   await page.locator('#point0').fill('3');await page.locator('#point1').fill('4')
   await press('#point');await expect(page.locator('#readings output')).toHaveText('5.000 m')
   await press('#watchToggle');await press('#step');await expect(page.locator('#watch')).toHaveText('0.017 s')
@@ -58,7 +58,7 @@ test('metro agganciato alla superficie segue la caduta e segnala la cancellazion
   const position={x:bounds.width/2,y:bounds.height/2}
   if(info.project.name==='touch') await canvas.tap({position});else await canvas.click({position})
   await expect(page.locator('#feedback')).toContainText('secondo punto')
-  await press('summary');await press('#point')
+  await press('#measure summary');await press('#point')
   const distance=await page.locator('#readings output').textContent()
   await page.waitForTimeout(100);await expect(page.locator('#readings output')).toHaveText(distance!)
   await press('#step');await press('#step')

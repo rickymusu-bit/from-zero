@@ -8,6 +8,10 @@ In **Giunti** scegli i due pezzi e indica gli attacchi con un tocco oppure con c
 
 In **Terreno** scegli il suolo e un’area circolare con raggio e profondità. Lo scavo alimenta il deposito virtuale; il riporto ne utilizza i chilogrammi disponibili. La quota e la massa del deposito sono visibili sotto i comandi.
 
+In **Forza** scegli il pezzo e il punto di applicazione, indica la direzione nel mondo e l’intensità in newton. Usa **Applica forza** e **Interrompi forza** durante la prova, anche per preparare un passo singolo in pausa. **Misure del solver** mostra pose e velocità. Il goniometro in **Misure** usa tre punti: il secondo è il vertice.
+
+**Progetto** conserva un salvataggio locale e permette di annullare o ripetere le modifiche. **Costruisci** durante una prova permette di scegliere fra ripristino iniziale e adozione delle pose attuali come nuovo progetto da fermo. Per traslare più pezzi insieme, includili nella selezione multipla del progetto. Le maniglie 3D agiscono sulla sagoma di anteprima; **Posa** o **Applica** confermano la modifica.
+
 Le regressioni sono disponibili aggiungendo `?laboratorio=casa`, `?laboratorio=monolite` o `?diagnostica=1` all’URL locale. [Inventario del riuso](docs/sandbox-audit.md) · [Anteprima storica C1](https://rickymusu-bit.github.io/from-zero/milestones/c1/)
 
 ## Avvio
