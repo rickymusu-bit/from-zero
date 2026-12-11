@@ -26,11 +26,13 @@ export function appearance(scene: Scene) {
       ctx.fillRect(random()*256, random()*256, 1+random()*3, grain ? 4+random()*28 : 1+random()*3)
     }
     texture.update()
-    texture.wrapU = texture.wrapV = DynamicTexture.WRAP_ADDRESSMODE
     texture.uScale = texture.vScale = repeat
     m.diffuseTexture = texture
     return m
   }
-  return { soil: textured('Terra', '#ada785', 9, false), stone: textured('Granito', '#a8afb0', 2, false),
+  const soil=textured('Terra', '#ada785', 9, false)
+  const texture=soil.diffuseTexture!
+  texture.wrapU=texture.wrapV=DynamicTexture.WRAP_ADDRESSMODE
+  return { soil, stone: textured('Granito', '#a8afb0', 2, false),
     wood: textured('Legno', '#bb8251', 1, true), crew: material('Squadra', '#ede1c5') }
 }

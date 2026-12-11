@@ -72,7 +72,8 @@ export function createYard(scene: Scene, art: ReturnType<typeof appearance>) {
     return owner.add(mesh, site.push.mass, 0.65, PhysicsShapeType.CONVEX_HULL)
   })
   const solver = scene.getPhysicsEngine() as PhysicsEngine
-  const connections = new Connections(scene,solver,site.ropeMeters)
+  const connections = new Connections(scene,solver,site.ropeMeters,
+    (a,b)=>grid.clearsSpan(a,b,site.materials.rope.diameter/2-0.001))
   const mobiles=[...pieces,...crew]
   const pressure=new GroundPressure(grid,ground.bodies,mobiles)
   const works=new Earthworks(grid,crew,solver)

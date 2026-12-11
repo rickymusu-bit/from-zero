@@ -26,9 +26,18 @@ describe('Terra granulare',()=>{
     for (let k=0;k<200;k++) g.relax(0.1)
     expect(g.height(i)).toBeLessThan(start*0.5)
     expect(energy()).toBeLessThan(energyBefore)
+    console.info(JSON.stringify({moundBefore:start,moundAfter:g.height(i),massError:sum(g.mass)-mass,energyLoss:energyBefore-energy()}))
     expect(sum(g.mass)).toBeCloseTo(mass,8)
     for (const j of g.neighbors(i)) expect(Math.abs(g.height(i)-g.height(j))).toBeLessThanOrEqual(
       Math.hypot(g.x(i)-g.x(j),g.z(i)-g.z(j))*Math.tan(soil.repose)+0.00011)
+  })
+  it('verifica la luce della campata anche sul bordo condiviso di una rampa',()=>{
+    const g=new SoilGrid(4), i=g.index(0,0)
+    g.deposit(i,0.2*g.area[i]*soil.looseDensity)
+    const span=(y:number,z:number)=>g.clearsSpan({x:-2.5,y,z},{x:2.5,y,z},0.005)
+    expect(span(0.19,0)).toBe(false)
+    expect(span(0.206,0)).toBe(true)
+    expect(span(-1,3)).toBe(true)
   })
   it('a parità di forza un appoggio stretto cede prima e la compattazione aumenta la portanza',()=>{
     const g=new SoilGrid(4),a=g.index(0,0),b=g.index(1,0)

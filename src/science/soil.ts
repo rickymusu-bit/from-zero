@@ -48,6 +48,32 @@ export class SoilGrid {
     return u+v<=1 ? this.height(i)*(1-u-v)+this.height(i+1)*u+this.height(i+n)*v :
       this.height(i+n+1)*(u+v-1)+this.height(i+1)*(1-v)+this.height(i+n)*(1-u)
   }
+  clearsSpan(a: {x:number;y:number;z:number}, b: {x:number;y:number;z:number}, clearance: number) {
+    // Limit the segment to the domain. Both line and surface are affine inside
+    // each triangle, so the worst clearance is attained on an edge or endpoint.
+    const dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z,half=this.size/2
+    let lo=0,hi=1
+    for (const [start,delta] of [[a.x,dx],[a.z,dz]]) {
+      if (Math.abs(delta)<1e-12) {
+        if (Math.abs(start)>half) return true
+      } else {
+        const first=(-half-start)/delta, last=(half-start)/delta
+        lo=Math.max(lo,Math.min(first,last))
+        hi=Math.min(hi,Math.max(first,last))
+      }
+    }
+    if (hi<lo) return true
+    const above=(t:number)=>a.y+t*dy>=this.surface(a.x+t*dx,a.z+t*dz)+clearance
+    if (!above(lo) || !above(hi)) return false
+    for (const [origin,delta] of [[a.x+half,dx],[a.z+half,dz],[a.x+a.z+this.size,dx+dz]]) {
+      if (Math.abs(delta)<1e-12) continue
+      const u=origin+lo*delta, v=origin+hi*delta
+      for (let k=Math.ceil(Math.min(u,v)/soil.spacing);k<=Math.floor(Math.max(u,v)/soil.spacing);k++) {
+        if (!above((k*soil.spacing-origin)/delta)) return false
+      }
+    }
+    return true
+  }
   density(i: number) { return this.volume[i]>1e-12 ? this.mass[i]/this.volume[i] : soil.looseDensity }
   bearing(i: number) {
     const compact = (this.density(i)-soil.looseDensity)/(soil.denseDensity-soil.looseDensity)

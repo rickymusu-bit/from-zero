@@ -12,6 +12,7 @@ import { pieceIdentity } from '../world/rigid-piece'
 import { applicationPoint } from './push'
 import type { ContactSelection } from './push'
 import { clearSpan, onSurface, ropeEyes, ropeKinematics, validPath } from './rope-path'
+import type { SpanClearance } from './rope-path'
 import { readReaction } from './reaction'
 
 type Kind = 'rope' | 'lashing'
@@ -52,7 +53,7 @@ export class Connections {
   readonly loads = new Map<ContactSelection['piece'],number>()
   readonly links = new Map<number, Link>()
   private nextId = 1
-  constructor(private readonly scene: Scene, private readonly solver: PhysicsEngine, length: number) {
+  constructor(private readonly scene: Scene, private readonly solver: PhysicsEngine, length: number, private readonly terrain?: SpanClearance) {
     this.stock = new CordStock(length)
   }
 
@@ -68,7 +69,7 @@ export class Connections {
     }
     const eyes = ropeEyes(nodes)
     const pivot = kind === 'lashing' ? lashingPivot(nodes) : undefined
-    if (!pivot && !validPath(eyes,this.solver)) throw Error('Il percorso entra in un corpo o nel suolo.')
+    if (!pivot && !validPath(eyes,this.solver,this.terrain)) throw Error('Il percorso entra in un corpo o nel suolo.')
     const span = ropeKinematics(nodes,eyes).length
     const wrap = nodes.reduce((sum,n) => {
       const g = n.piece.spec.geometry
@@ -116,7 +117,7 @@ export class Connections {
   updateGround(report: (message: string) => void) {
     for (const link of this.links.values()) {
       if (link.joint) continue
-      if (validPath(ropeEyes(link.nodes),this.solver)) this.draw(link)
+      if (validPath(ropeEyes(link.nodes),this.solver,this.terrain)) this.draw(link)
       else this.obstructed(link,report)
     }
   }
@@ -131,7 +132,7 @@ export class Connections {
     for (const link of this.links.values()) {
       if (link.joint) continue
       const eyes = ropeEyes(link.nodes)
-      if (!validPath(eyes,this.solver)) {
+      if (!validPath(eyes,this.solver,this.terrain)) {
         this.obstructed(link,report)
         continue
       }
@@ -165,7 +166,7 @@ export class Connections {
 
   afterStep(dt: number, report: (message: string) => void) {
     for (const link of this.links.values()) {
-      if (!link.joint && !validPath(ropeEyes(link.nodes),this.solver)) {
+      if (!link.joint && !validPath(ropeEyes(link.nodes),this.solver,this.terrain)) {
         this.obstructed(link,report)
         continue
       }
@@ -216,7 +217,7 @@ export class Connections {
       if (sagFactor > 0) {
         const side = Vector3.Cross(axis,Vector3.Up()).normalize().scale(sagFactor*span.length())
         const options = [sag,middle.add(side),middle.subtract(side)]
-        bend = options.find(p => clearSpan(this.solver,a,p) && clearSpan(this.solver,p,b)) ?? middle
+        bend = options.find(p => clearSpan(this.solver,a,p,this.terrain) && clearSpan(this.solver,p,b,this.terrain)) ?? middle
       }
       points.push(bend,b)
     }

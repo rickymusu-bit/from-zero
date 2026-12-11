@@ -23,8 +23,12 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npx playwright install --with-deps chromium
-      - run: npm run test:physics
-      - run: npm run test:e2e
+      - run: npm run test:physics -- --reporter=list,json --output=test-results/physics
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_NAME: test-results/physics.json
+      - run: npm run test:e2e -- --reporter=list,json --output=test-results/e2e
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_NAME: test-results/e2e.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:

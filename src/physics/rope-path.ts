@@ -41,18 +41,20 @@ export function ropeEyes(nodes: readonly ContactSelection[]) {
   })
 }
 
-export function clearSpan(solver: PhysicsEngine, from: Vector3, to: Vector3) {
+export type SpanClearance = (from: Vector3,to: Vector3)=>boolean
+export function clearSpan(solver: PhysicsEngine, from: Vector3, to: Vector3, terrain?: SpanClearance) {
+  if (terrain && !terrain(from,to)) return false
   return !solver.raycast(from,to).hasHit && !solver.raycast(to,from).hasHit
 }
 
-export function validPath(eyes: ReturnType<typeof ropeEyes>, solver: PhysicsEngine) {
+export function validPath(eyes: ReturnType<typeof ropeEyes>, solver: PhysicsEngine, terrain?: SpanClearance) {
   for (let i=1; i<eyes.length; i++) {
     const a = eyes[i-1], b = eyes[i]
     const axis = b.point.subtract(a.point)
     if (axis.length() < 0.025) return false
     axis.normalize()
     if (Vector3.Dot(a.normal, axis) < -0.02 || Vector3.Dot(b.normal, axis) > 0.02 ||
-        !clearSpan(solver, a.point, b.point)) return false
+        !clearSpan(solver, a.point, b.point, terrain)) return false
   }
   return true
 }
