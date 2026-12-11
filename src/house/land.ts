@@ -161,8 +161,19 @@ export function landscape(scene:Scene,canvas:HTMLCanvasElement) {
   }
   function pick(e:PointerEvent,poles=false){
     const rect=canvas.getBoundingClientRect()
-    const hit=scene.pick(e.clientX-rect.left,e.clientY-rect.top,m=>m.name==='Suolo' || (poles && m.isPickable && !!m.metadata?.material))
-    return poles && hit?.pickedMesh?.metadata?.material!=='pole' ? null : hit
+    const x=e.clientX-rect.left,y=e.clientY-rect.top
+    const cast=(dx:number,dy:number)=>scene.pick(x+dx,y+dy,m=>m.name==='Suolo' || (poles && m.isPickable && !!m.metadata?.material))
+    const hit=cast(0,0)
+    if(!poles || hit?.pickedMesh?.metadata?.material==='pole')return hit
+    // A finger covers several pixels. Keep the actual visible surface hit of
+    // the nearest sampled ray, including ground and other lots as occluders.
+    if(e.pointerType==='touch'){
+      for(const radius of [3,6,9,12])for(let i=0;i<8;i++){
+        const theta=i*Math.PI/4,nearby=cast(radius*Math.cos(theta),radius*Math.sin(theta))
+        if(nearby?.pickedMesh?.metadata?.material==='pole')return nearby
+      }
+    }
+    return null
   }
   return {camera,grid,coords,model,outline,pin,stock,pick,refused,dispose:ground.dispose}
 }
