@@ -6,6 +6,8 @@ In **Solidi** scegli forma e materiale, indica le dimensioni in metri, il centro
 
 In **Giunti** scegli i due pezzi e indica gli attacchi con un tocco oppure con coordinate locali in metri. Per un’unione rigida o una cerniera accosta prima le superfici. Per un disco l’asse del cilindro è Y locale. Per la corda puoi variare lasco e diametro. Dopo **Simula**, il pannello riporta trazione e utilizzo delle sezioni interne.
 
+In **Terreno** scegli il suolo e un’area circolare con raggio e profondità. Lo scavo alimenta il deposito virtuale; il riporto ne utilizza i chilogrammi disponibili. La quota e la massa del deposito sono visibili sotto i comandi.
+
 Le regressioni sono disponibili aggiungendo `?laboratorio=casa`, `?laboratorio=monolite` o `?diagnostica=1` all’URL locale. [Inventario del riuso](docs/sandbox-audit.md) · [Anteprima storica C1](https://rickymusu-bit.github.io/from-zero/milestones/c1/)
 
 ## Avvio

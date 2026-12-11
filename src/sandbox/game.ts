@@ -16,6 +16,7 @@ import type { Part } from './project'
 import { meshFor } from './solid-body'
 import { anchorAt, Measurements, Stopwatch } from './measures'
 import type { Anchor } from './measures'
+import { terrainPanel, terrainTools } from './terrain-panel'
 import { linkPanel, linkTools } from './links'
 import { panel } from './panel'
 import './sandbox.css'
@@ -41,6 +42,8 @@ export function play(runtime:Runtime,canvas:HTMLCanvasElement,ui:HTMLElement) {
   const feedback=(message:string)=>{el('feedback').textContent=message}
   const triple=(prefix:string):Triple=>[0,1,2].map(i=>input(prefix+i).valueAsNumber) as Triple
   const fill=(prefix:string,values:Triple)=>values.forEach((v,i)=>{input(prefix+i).value=String(v)})
+  el('earth').innerHTML=terrainPanel
+  const terrain=terrainTools(ui,world,project,feedback,()=>{})
   el('links').innerHTML=linkPanel
   const rig=linkTools(ui,world,project,feedback,()=>{})
   const connected=(id:string)=>project.links?.some(l=>l.a.part===id||l.b.part===id)
@@ -97,7 +100,7 @@ export function play(runtime:Runtime,canvas:HTMLCanvasElement,ui:HTMLElement) {
     el('step').disabled=clock.running
     el<HTMLFieldSetElement>('editor').disabled=!editing
     select('air').disabled=!editing
-    rig.mode(editing)
+    terrain.mode(editing);rig.mode(editing)
     select('air').value=project.air?'air':'vacuum'
   }
   function readings() {
@@ -142,7 +145,7 @@ export function play(runtime:Runtime,canvas:HTMLCanvasElement,ui:HTMLElement) {
   })
   for(const tab of ui.querySelectorAll<HTMLButtonElement>('[data-tab]')) tab.onclick=()=>{
     for(const section of ui.querySelectorAll('aside > section')) (section as HTMLElement).hidden=section.id!==tab.dataset.tab
-    rig.cancel();measuring=false;anchors=[];clearGhost();feedback('')
+    terrain.cancel();rig.cancel();measuring=false;anchors=[];clearGhost();feedback('')
   }
   select('selection').onchange=()=>choose(select('selection').value)
   select('air').onchange=()=>{project.air=world.air=select('air').value==='air'}
@@ -171,6 +174,7 @@ export function play(runtime:Runtime,canvas:HTMLCanvasElement,ui:HTMLElement) {
     const hit=info.pickInfo,point=hit?.pickedPoint
     if(!point) return
     const id=hit.pickedMesh?.metadata?.part as string|undefined
+    if(terrain.pick(point.x,point.z,!id))return
     if(rig.pick(anchorAt(world,point,id)))return
     if(measuring) {addAnchor(anchorAt(world,point,id));return}
     if(placing && ghost && editing) {

@@ -81,3 +81,18 @@ test('S2 unione tra superfici scelte e scollegamento esplicito',async({page},inf
   await press('[data-tab="links"]');await press('#linkList button')
   await expect(page.locator('#linkList')).toBeEmpty()
 })
+
+test('S3 scavo e deposito dalla vista, roccia rigida',async({page},info)=>{
+  await page.goto('http://127.0.0.1:4184/from-zero/')
+  const press=async(id:string)=>{const b=page.locator(id);if(info.project.name==='touch') await b.tap();else await b.click()}
+  await press('[data-tab="earth"]');await press('#earthPick')
+  const canvas=page.locator('#world'),bounds=(await canvas.boundingBox())!,position={x:bounds.width*.60,y:bounds.height*.44}
+  if(info.project.name==='touch') await canvas.tap({position});else await canvas.click({position})
+  await expect(page.locator('#feedback')).toContainText('Centro scelto')
+  await press('#earthApply');await expect(page.locator('#feedback')).toContainText('Terra trasferita')
+  const stock=await page.locator('#earthStock').textContent()
+  await page.locator('#earthTool').selectOption('fill');await press('#earthApply')
+  await expect(page.locator('#earthStock')).not.toHaveText(stock!)
+  await page.locator('#groundKind').selectOption('rock');await page.locator('#earthTool').selectOption('dig');await press('#earthApply')
+  await expect(page.locator('#feedback')).toContainText('roccia')
+})
