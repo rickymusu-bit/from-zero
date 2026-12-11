@@ -71,10 +71,5 @@ export function joinAt(world:SandboxWorld,project:Project,source:Part,target:str
 }
 
 export function keepFooting(world:SandboxWorld,old:Part,next:Part):Part {
-  const lower=(p:Part)=>support(p,Vector3.Down()).applyRotationQuaternion(rotation(p)).y
-  const gap=old.position[1]+lower(old)-world.grid.surface(old.position[0],old.position[2])
-  if(Math.abs(gap)>.03)return next
-  const position=[...next.position] as Triple
-  position[1]+=lower(old)-lower(next)
-  return {...next,position}
+  return world.onGround(old)?world.seatOnGround(next,next.position[0],next.position[2]):next
 }

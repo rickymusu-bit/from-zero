@@ -41,7 +41,7 @@ export function play(runtime:Runtime,canvas:HTMLCanvasElement,ui:HTMLElement) {
   const finishes={...art,iron}
   const world=new SandboxWorld(scene,art.soil,finishes)
   const shadowMap=view.shadows.getShadowMap()!
-  shadowMap.getCustomRenderList=()=>Array.from(world.parts.values(),s=>s.mesh).filter(mesh=>mesh.isVisible)
+  shadowMap.renderListPredicate=mesh=>mesh.isVisible&&Boolean(mesh.metadata?.part)
   function home(){
     view.home();view.camera.beta=1.13
     view.camera.radius=Math.min(25,Math.max(17,15*canvas.clientHeight/canvas.clientWidth))
@@ -275,10 +275,12 @@ export function play(runtime:Runtime,canvas:HTMLCanvasElement,ui:HTMLElement) {
     if(measuring){addAnchor(anchor);return}
     if(!editing&&activeTab==='objects'&&anchor.part){choose(anchor.part);elevation()}
   },PointerEventTypes.POINTERTAP)
+  let startFloor:number|undefined
   const gestures=objectGestures(scene,canvas,()=>editing&&activeTab==='objects'&&!placing,()=>!context.link(),objectTap,
     id=>{
       const p=project.parts.find(piece=>piece.id===id)
       if(!p)return
+      startFloor=undefined
       if(id!==selected)choose(id)
       view.camera.inertialAlphaOffset=view.camera.inertialBetaOffset=view.camera.inertialPanningX=view.camera.inertialPanningY=0
       return p
@@ -287,14 +289,17 @@ export function play(runtime:Runtime,canvas:HTMLCanvasElement,ui:HTMLElement) {
       if(!mesh)return
       if(connected(p.id)){if(finished)problem('Scollega il pezzo prima di spostarlo.');return}
       const old=current()!
-      const foot=mesh.getBoundingInfo().boundingBox.extendSizeWorld.y
-      const surface=world.grid.surface(old.position[0],old.position[2])
-      if(Math.abs(old.position[1]-foot-surface)<.03)
-        p.position[1]+=world.grid.surface(p.position[0],p.position[2])-surface
+      if(startFloor===undefined){
+        startFloor=world.onGround(old)?world.grid.surface(old.position[0],old.position[2]):NaN
+      }
+      if(Number.isFinite(startFloor))
+        p.position[1]+=world.grid.surface(p.position[0],p.position[2])-startFloor
       if(!finished){mesh.position.copyFromFloats(...p.position);return}
       // Restore the committed pose before collision validation and rollback.
-      mesh.position.copyFromFloats(...current()!.position);mesh.computeWorldMatrix(true)
-      try{save(p)}catch(e){choose(p.id);problem((e as Error).message)}
+      mesh.position.copyFromFloats(...old.position);mesh.computeWorldMatrix(true)
+      try{
+        save(Number.isFinite(startFloor)?world.seatOnGround(p,p.position[0],p.position[2]):p)
+      }catch(e){choose(p.id);problem((e as Error).message)}
     },()=>{
       const p=current(),mesh=p&&world.parts.get(p.id)?.mesh
       if(mesh&&p)mesh.position.copyFromFloats(...p.position)

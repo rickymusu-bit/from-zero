@@ -96,6 +96,13 @@ export class SandboxWorld {
     }finally{probe.owner.dispose()}
   }
 
+  onGround(p:Part) {
+    try{
+      const seat=this.seatOnGround(p,p.position[0],p.position[2])
+      return Math.abs(seat.position[1]-p.position[1])<.03
+    }catch{return false}
+  }
+
   put(p:Part, check = true) {
     const existing=[...this.parts.values()].map(s=>s.p).filter(other=>other.id!==p.id)
     validatePart(p,existing)
