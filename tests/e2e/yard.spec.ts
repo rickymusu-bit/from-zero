@@ -10,7 +10,7 @@ test('cantiere, comando locale, orologio e reset della build', async ({ page }, 
     else await b.click()
   }
   if (touch) await page.setViewportSize({ width: 820, height: 393 })
-  await page.goto('http://127.0.0.1:4184/from-zero/')
+  await page.goto('http://127.0.0.1:4184/from-zero/?laboratorio=monolite')
   await expect(page.getByRole('heading', { name: 'Metti in piedi il monolite' })).toBeVisible()
   await expect(page.locator('#piece option')).toHaveCount(19)
   await expect(page.locator('#mass')).toHaveText('1000,0 kg')
@@ -53,7 +53,7 @@ test('cantiere, comando locale, orologio e reset della build', async ({ page }, 
 })
 
 test('segnale di scheda nascosta sospende il tempo fisico', async ({ page }) => {
-  await page.goto('http://127.0.0.1:4184/from-zero/')
+  await page.goto('http://127.0.0.1:4184/from-zero/?laboratorio=monolite')
   await page.getByRole('button', { name: 'Avvia' }).click()
   await expect(page.locator('time')).not.toHaveText('0,000 s')
   const stopped = await page.evaluate(() => {
@@ -73,7 +73,7 @@ test('segnale di scheda nascosta sospende il tempo fisico', async ({ page }) => 
 test('lega due superfici, recupera il taglio, giunta e ripristina la scorta', async ({page},info) => {
   const touch = info.project.name === 'touch'
   if (touch) await page.setViewportSize({width:820,height:393})
-  await page.goto('http://127.0.0.1:4184/from-zero/')
+  await page.goto('http://127.0.0.1:4184/from-zero/?laboratorio=monolite')
   const press = async (label: string) => {
     const el = page.getByRole('button',{name:label,exact:true})
     if (touch) await el.tap()
@@ -106,7 +106,7 @@ test('lega due superfici, recupera il taglio, giunta e ripristina la scorta', as
 
 test('scava dalla build, sospende il lavoro e ripristina la terra',async({page},info)=>{
   if (info.project.name==='touch') await page.setViewportSize({width:820,height:393})
-  await page.goto('http://127.0.0.1:4184/from-zero/')
+  await page.goto('http://127.0.0.1:4184/from-zero/?laboratorio=monolite')
   const press=async(name:string)=>{
     const button=page.getByRole('button',{name,exact:true})
     if (info.project.name==='touch') await button.tap()
@@ -132,7 +132,7 @@ test('scava dalla build, sospende il lavoro e ripristina la terra',async({page},
 
 test('assegna due operai in pausa e ne ferma uno solo',async({page},info)=>{
   if (info.project.name==='touch') await page.setViewportSize({width:820,height:393})
-  await page.goto('http://127.0.0.1:4184/from-zero/')
+  await page.goto('http://127.0.0.1:4184/from-zero/?laboratorio=monolite')
   const press=async(label:string)=>{
     const target=page.getByRole('button',{name:label,exact:true})
     if (info.project.name==='touch') await target.tap()

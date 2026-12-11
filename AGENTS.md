@@ -1,6 +1,6 @@
 # From Zero
 
-Segui il [piano operativo](docs/prototype-plan.md) in ordine di milestone. Mantieni piccoli i commit, verifica ogni gate in browser e registra prove, risultati negativi e limiti in docs/milestones.md. La versione a minigiochi è conservata nel branch di partenza.
+Segui il [piano operativo](docs/prototype-plan.md) in ordine di milestone. Mantieni piccoli i commit, verifica ogni gate in browser e registra prove, risultati negativi e limiti in docs/milestones.md. Il livello attivo è la casa comune. Le preview C1 e successive hanno un catalogo orientato a strumenti e materiali. Le prove M0–M4 restano il laboratorio di regressione.
 
 Usa Node 24, npm ci, TypeScript strict e il lockfile. Esegui typecheck, lint, test, build, test:physics e test:e2e. Conserva build e WASM statici. Sul branch `codex/monolite-m0-m1` il proprietario ha autorizzato la preview su GitHub Pages di ogni milestone validata. Alla chiusura del gate crea e invia un commit su `gh-pages` con la build della revisione validata. Verifica il deploy e il collegamento pubblico seguendo la procedura del README.
 

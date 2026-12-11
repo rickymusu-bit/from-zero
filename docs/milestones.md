@@ -135,3 +135,13 @@ Le misure sono state raccolte nel cantiere iniziale, con Chromium e Havok WASM, 
 **Limiti.** I piedi e le mani sono modelli aggregati. Il cammino usa ingombri rettangolari conservativi e può rifiutare passaggi stretti o tra pali obliqui. La squadra coordina prese e destinazioni individuali. L’equilibrio e la caduta del carico restano sensibili agli urti, all’ordine dei contatti e al passo del solver. Il test touch è stato eseguito su Linux con emulazione di un Pixel 7.
 
 **Riproduzione.** Dopo la build, eseguire `npm run test:physics -- --grep M4 --reporter=line` per stampare le misure e `npm run test:e2e` per verificare i comandi su entrambi i profili. [Modello e parametri](physics-models.md#m4--manodopera)
+
+## C1 · La casa comune, catalogo sul pianoro
+
+Nuova serie di preview ambientata nell’Italia centrale tirrenica dell’VIII secolo a.C. Il punto d’ingresso apre un terreno di 28 × 28 m, un deposito e sei schede illustrate. Quattro materiali consentono di provare pose e orientamenti. La pala e la corda hanno comandi distinti. La conferma registra una proposta per la sessione e riserva il lotto nel piano. La corda registra il punto scelto sul legno. Costruzione, esecuzione fisica degli ordini e abitabilità saranno collaudate nelle tappe successive.
+
+**Prova manuale in Chromium.** Una superficie scelta con due click misurava 1,99 m². A 15 cm il pannello indicava 0,298 m³ e circa 2,6 min per una persona. Portando la profondità a 30 cm, lo stesso tracciato indicava 0,596 m³ e circa 5,3 min. Prima della conferma il piano conteneva zero voci. Dopo la conferma la voce conteneva il secondo volume. Al primo avvio della finestra grafica locale Havok ha richiesto una ricarica. Il successivo caricamento e le prove automatiche sono riusciti.
+
+**Verifica riproducibile.** La suite della build seleziona tutte le schede, pianifica un palo, rifiuta una seconda posa sovrapposta, sceglie un attacco sul palo e delimita uno scavo. Controlla variazione della stima, ordini e rimozione dell’ultima voce. Eseguita con mouse desktop e touch emulato Pixel 7 in verticale. Durante la prima ispezione la dimensione interna del canvas usava l’intera finestra. Il ridimensionamento ora segue la vista del terreno. Nessun dispositivo mobile fisico è stato usato in questa verifica.
+
+Typecheck, lint e build completati. Superati 13 test unitari, 17 prove d’integrazione fisica e 12 prove di interfaccia. Per isolare il nuovo percorso usare `npm run test:e2e -- --grep 'casa comune'`. [Piano di sviluppo](prototype-plan.md) · [Parametri delle stime](physics-models.md#c1--il-pianoro-della-casa-comune)

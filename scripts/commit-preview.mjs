@@ -3,8 +3,8 @@ import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync
 import { join, resolve } from 'node:path'
 
 const [milestone, destination] = process.argv.slice(2)
-if (!/^M(0|[1-9]\d*)$/.test(milestone ?? '') || !destination) {
-  throw Error('Uso: node scripts/commit-preview.mjs M3 /percorso/worktree-gh-pages')
+if (!/^[MC](0|[1-9]\d*)$/.test(milestone ?? '') || !destination) {
+  throw Error('Uso: node scripts/commit-preview.mjs C1 /percorso/worktree-gh-pages')
 }
 const git = (cwd, ...args) =>
   execFileSync('git', args, { cwd, encoding: 'utf8' }).trim()
@@ -26,9 +26,9 @@ cpSync(join(source, 'dist'), join(archive, folder), { recursive: true })
 
 // Serve the latest game at the project URL. Its assets live with its snapshot.
 const latest = readdirSync(archive, { withFileTypes: true })
-  .filter(entry => entry.isDirectory() && /^m(0|[1-9]\d*)$/.test(entry.name))
+  .filter(entry => entry.isDirectory() && /^[mc](0|[1-9]\d*)$/.test(entry.name))
   .map(entry => entry.name)
-  .sort((a, b) => Number(b.slice(1)) - Number(a.slice(1)))[0]
+  .sort((a, b) => Number(b.startsWith('c')) - Number(a.startsWith('c')) || Number(b.slice(1)) - Number(a.slice(1)))[0]
 const index = readFileSync(join(archive, latest, 'index.html'), 'utf8')
 if (!index.includes('<head>')) throw Error('La build non contiene il documento HTML previsto.')
 writeFileSync(join(pages, 'index.html'), index.replace('<head>', `<head>\n  <base href="./milestones/${latest}/">`))
