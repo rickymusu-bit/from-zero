@@ -8,7 +8,7 @@ import { trenchSeat } from '../terrain/embedment'
 import type { RigidPiece } from '../world/rigid-piece'
 
 export function terrainTools(root: HTMLElement, scene: Scene, yard:()=>Yard, selected:()=>RigidPiece,
-  stopPush:()=>void, feedback:(s:string)=>void) {
+  feedback:(s:string)=>void) {
   const panel=document.createElement('details')
   panel.name='attrezzi'
   panel.innerHTML=`<summary>Lavori di terra</summary><div class="rig-controls">
@@ -47,8 +47,8 @@ export function terrainTools(root: HTMLElement, scene: Scene, yard:()=>Yard, sel
       (grid.mass[i]<1e-6?' · Fondo scavabile raggiunto':'')+
       (seat && seat.depth>0.005?` · Palo in trincea ${fmt(seat.depth,2)} m, tiro trasversale stimato ${fmt(seat.transverseLimit,0)} N per semipalo`:''):'Coordinate fuori griglia.'
     el('carried').textContent=`Terra in carico · ${fmt(works.loads[Number(worker.value)],2)} / 18 kg`
-    el('earth-state').textContent=works.order ? 'Ordine attivo · '+yard().crew[works.order.worker].mesh.name : ''
-    el<HTMLButtonElement>('stop-earth').disabled=!works.order
+    el('earth-state').textContent=works.label(Number(worker.value))
+    el<HTMLButtonElement>('stop-earth').disabled=!works.planned(Number(worker.value))
     el<HTMLButtonElement>('start-earth').disabled=!valid() || !!yard().terminal
   }
   function choose(px:number,pz:number) {
@@ -62,12 +62,11 @@ export function terrainTools(root: HTMLElement, scene: Scene, yard:()=>Yard, sel
   }
   el('start-earth').onclick=()=>{
     if (!valid()) return
-    stopPush()
     yard().works.assign(action.value as EarthAction,Number(worker.value),x.valueAsNumber,z.valueAsNumber)
     feedback('Ordine di terra assegnato. Il lavoro avanza nel tempo simulato.')
     refresh()
   }
-  el('stop-earth').onclick=()=>{yard().works.stop();feedback('Ordine di terra interrotto.');refresh()}
+  el('stop-earth').onclick=()=>{yard().works.stop(Number(worker.value));feedback('Ordine di terra interrotto.');refresh()}
   panel.ontoggle=refresh
   x.oninput=z.oninput=worker.onchange=refresh
   reset()

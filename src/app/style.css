@@ -65,3 +65,6 @@ input { accent-color: #e6bd81 }
 .site-tools details + details { border-top: 1px solid #536459 }
 .coordinates { display:grid; grid-template-columns:1fr 1fr; gap:8px }
 .rig-controls output { font-size:.8rem; line-height:1.45; color:#e4d7b8 }
+.crew-roster { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:4px }
+.crew-roster button { padding:5px; font-size:.75rem }
+.crew-roster [aria-pressed=true] { border-color:#e6bd81; background:#485447 }

@@ -3,7 +3,7 @@ import { VertexBuffer } from '@babylonjs/core/Buffers/buffer'
 import { soil, SoilGrid } from '../science/soil'
 import { groundSurface, growthCeiling } from '../terrain/surface'
 import { GroundPressure } from '../terrain/pressure'
-import { Earthworks } from '../terrain/earthworks'
+import { Workforce } from '../labor/workforce'
 import { Vector3 } from '@babylonjs/core/Maths/math.vector'
 import { Color3 } from '@babylonjs/core/Maths/math.color'
 import { PhysicsShapeType } from '@babylonjs/core/Physics/v2/IPhysicsEnginePlugin'
@@ -76,19 +76,20 @@ export function createYard(scene: Scene, art: ReturnType<typeof appearance>) {
     (a,b)=>grid.clearsSpan(a,b,site.materials.rope.diameter/2-0.001))
   const mobiles=[...pieces,...crew]
   const pressure=new GroundPressure(grid,ground.bodies,mobiles)
-  const works=new Earthworks(grid,crew,solver)
+  const works=new Workforce(grid,crew,solver,pieces,connections)
   let batchTime=0, batchSteps=0
   const monitors = pieces.map(piece => ({ piece, measure: bearingMonitor(piece) }))
   const members = new Map(poles.flatMap(pole => pole.parts.map(p => [p,pole] as const)))
   let revision = 0
   let terminal = ''
-  function step(dt: number, report: (m: string) => void, pushed?: RigidPiece, pushN = 0) {
+  function step(dt: number, report: (m: string) => void) {
     if (terminal) return
     works.beforeStep(dt,report)
     connections.beforeStep(dt,report)
     solverStep(scene,dt)
     pressure.sample()
     connections.afterStep(dt,report)
+    works.afterStep()
     for (const pole of poles) {
       if (pole.sample(dt)?.broken) {
         revision++
@@ -96,7 +97,7 @@ export function createYard(scene: Scene, art: ReturnType<typeof appearance>) {
       }
     }
     for (const { piece, measure } of monitors) {
-      const reading = measure(dt,(connections.loads.get(piece) ?? 0) + (pushed === piece ? pushN : 0))
+      const reading = measure(dt,(connections.loads.get(piece) ?? 0) + (works.forces.get(piece) ?? 0))
       const pole = members.get(piece)
       if (reading.unresolved && !reading.failed) {
         terminal = 'Carico locale oltre il campo verificabile della semitrave.'
@@ -116,7 +117,7 @@ export function createYard(scene: Scene, art: ReturnType<typeof appearance>) {
     if (batchTime>=soil.batch-1e-8) {
       const ceiling=growthCeiling(grid,mobiles)
       pressure.settle(batchTime,batchSteps)
-      works.advance(batchTime,ceiling,report)
+      works.advance(ceiling,report)
       grid.relax(batchTime,ceiling)
       if (ground.flush(mobiles)) {
         connections.updateGround(report)
@@ -145,6 +146,6 @@ export function createYard(scene: Scene, art: ReturnType<typeof appearance>) {
   }
   return { grid, ground, pressure, works, pieces, crew, solver, surfacePoint, members, representative, connections, step,
     get revision() { return revision }, get terminal() { return terminal },
-    dispose() { connections.dispose(); poles.forEach(p => p.release()); mark.dispose(); owner.dispose(); ground.dispose() } }
+    dispose() { works.dispose(); connections.dispose(); poles.forEach(p => p.release()); mark.dispose(); owner.dispose(); ground.dispose() } }
 }
 export type Yard = ReturnType<typeof createYard>

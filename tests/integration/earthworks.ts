@@ -34,7 +34,7 @@ try {
   const leveled=grid.height(dst)
   works.assign('dig',3,11,11)
   run(0.2)
-  const outside=!works.order
+  const outside=!works.planned(3)
   const atStone=grid.index(-1.25,-0.5)
   const ceiling=growthCeiling(grid,[...yard.pieces,...yard.crew])
   const blocked=grid.deposit(atStone,10,ceiling(atStone))

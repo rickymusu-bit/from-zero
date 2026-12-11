@@ -109,3 +109,29 @@ La rampa ha interrotto anche una campata preesistente che passava lungo una riga
 **Limiti osservati.** La differenza fra i cedimenti delle due frequenze è circa 4 mm. I picchi successivi di pressione della piastra piccola sono sensibili alla discretizzazione mentre l’impronta perde contatto. Nella prima prova la stima dell’area dipendeva dal materiale grafico e sottostimava anche la piastra grande. Il campionamento ora usa direttamente i triangoli inferiori. Per evitare depositi dentro un corpo, si conserva spazio anche intorno ai vertici che contribuiscono alla sua superficie d’appoggio. Nel caso provato, un deposito a 0,50 m dal lavoratore era respinto e uno a 0,75 m era accessibile. L’ancoraggio verificato è un palo in trincea aperta. I corpi interamente sepolti, gli strati coesivi e le cavità richiedono un altro modello. Il trasporto risolve tratti diretti liberi. La verifica touch usa un profilo emulato, su hardware Linux.
 
 **Riproduzione.** Con Node 24, seguire i comandi del [README](../README.md). Dopo la build, `npm run test:physics -- --grep M3 --reporter=line` esegue i due banchi temporali e il ciclo di lavoro. I risultati numerici sono nel log. Il workflow conserva i report JSON delle suite in directory separate. [Equazioni e parametri](physics-models.md#m3--terra-granulare-asciutta)
+
+## M4 · Manodopera
+
+Le misure sono state raccolte nel cantiere iniziale, con Chromium e Havok WASM, su due passi del solver. La prova aziona gli stessi ordini della UI. Dopo ogni esperimento il mondo viene ricreato.
+
+| Misura | 60 Hz | 120 Hz |
+|---|---:|---:|
+| Impulso di reazione sul lavoratore per una spinta di 270 N | 4,509 N·s | 2,254 N·s |
+| Residuo di quantità di moto sul sistema prima del contatto col suolo | 0,0113 N·s | 0,0056 N·s |
+| Tiro massimo della corda fra lavoratore e monolite | 234 N | 229 N |
+| Spostamento del monolite nei primi 1,5 s di tiro | 0,20 mm | 0,10 mm |
+| Spostamento di un semipalo prendendo il capo di una corda già installata | 0,154 m | 0,168 m |
+| Trasporto a due del palo da 2 m, sollevamento massimo medio dei punti campionati | 0,189 m | 0,228 m |
+| Avanzamento lungo Z dello stesso palo dopo 3 s | 0,818 m | 1,163 m |
+| Deviazione laterale per aggirare il monolite a piedi | 1,717 m | 1,718 m |
+| Errore finale sulla destinazione dopo l’aggiramento | 4,8 mm | 2,6 mm |
+
+**Tempo e lavoro.** Due operai scavano mentre gli altri sostengono e spingono pali. Tutti e quattro applicano forza nello stesso passo per 0,250 s a 60 Hz e 0,225 s a 120 Hz. Dopo 0,5 s entrambi gli scavatori hanno caricato 1,5 kg. Fermato il primo, il secondo raggiunge 3 kg a 1 s e, riassegnato al deposito, restituisce 2 kg nei successivi 0,5 s. La potenza massima misurata per operaio è 120 W. Un ordine in pausa lascia invariata la quantità di moto. Inclinando la spinta di −35° si misurano 155 N verso il basso. La reazione della prima spinta differisce dal valore nominale di meno dello 0,2% e il residuo sul sistema è circa lo 0,25% dell’impulso. Il banco unitario verifica anche un sostegno immobile che consuma riserva con lavoro meccanico nullo. Un secondo di riposo ripristina 45 J equivalenti.
+
+**Corde e insuccessi.** Il tiro diretto impegna 2,025 m di spezzone. Il lavoratore recupera circa 2 cm sotto carico. Il rilascio riporta lo stock a 80 m. Su una corda già installata la presa trasferisce lo stesso spezzone, con picchi di 56 e 64 N sul palo. La rotazione del pezzo ostruisce poi il tratto e interrompe il tiro. Un ordine da un operaio lontano viene rifiutato. Nel trasporto a due, a 120 Hz una presa perde l’appoggio dopo circa 1,55 s. La corsa successiva del palo varia sensibilmente con il passo. Il test richiede sollevamento, avanzamento e un intervallo di lavoro simultaneo, senza imporre una traiettoria o una posa finale. Nel benchmark di aggiramento un primo controllore oscillava all’angolo del monolite. Il percorso ora avanza al successivo punto visibile e riduce la velocità vicino ai cambi di direzione.
+
+**Prova manuale.** In Chromium grafico, dal pannello Squadra, una spinta sul punto vicino del monolite ha dato 270 N e circa 10 W al primo passo (0,017 s). Dopo **Ferma operaio** e un altro passo (0,033 s) il pannello indicava «A riposo», 0 N e 0 W. La suite della build esegue anche assegnazione simultanea, arresto individuale, legatura, interruzione e reset con mouse e con touch emulato.
+
+**Limiti.** I piedi e le mani sono modelli aggregati. Il cammino usa ingombri rettangolari conservativi e può rifiutare passaggi stretti o tra pali obliqui. La squadra coordina prese e destinazioni individuali. L’equilibrio e la caduta del carico restano sensibili agli urti, all’ordine dei contatti e al passo del solver. Il test touch è stato eseguito su Linux con emulazione di un Pixel 7.
+
+**Riproduzione.** Dopo la build, eseguire `npm run test:physics -- --grep M4 --reporter=line` per stampare le misure e `npm run test:e2e` per verificare i comandi su entrambi i profili. [Modello e parametri](physics-models.md#m4--manodopera)

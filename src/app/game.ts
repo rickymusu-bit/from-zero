@@ -6,7 +6,8 @@ import { Color3 } from '@babylonjs/core/Maths/math.color'
 import { PointerEventTypes } from '@babylonjs/core/Events/pointerEvents'
 import type { Runtime } from '../physics/runtime'
 import { SimulationClock, STEP } from '../physics/clock'
-import { preparePush, applicationPoint } from '../physics/push'
+import { teamTools } from '../ui/team'
+import { applicationPoint } from '../physics/push'
 import type { ContactSelection } from '../physics/push'
 import { terrainTools } from '../ui/terrain'
 import { connectionTools } from '../ui/connections'
@@ -36,16 +37,12 @@ export function play(runtime: Runtime, canvas: HTMLCanvasElement, ui: HTMLElemen
   let clock = new SimulationClock()
   let yard = createYard(scene, art)
   let selection: ContactSelection
-  let push: ReturnType<typeof preparePush>
-  let applied: { point: Vector3; force: Vector3 } | undefined
   function select(piece: RigidPiece, point: Vector3) {
     const inv = Matrix.Invert(piece.mesh.computeWorldMatrix(true))
     selection = { piece, local: Vector3.TransformCoordinates(point, inv) }
     hud.select.value = pieceIdentity(piece).id
     hud.mass.textContent = format(pieceIdentity(piece).mass) + ' kg'
     hud.feedback.textContent = 'Tocca la superficie per scegliere il punto di spinta.'
-    push = undefined
-    applied = undefined
     hud.push.disabled = false
   }
   function bind() {
@@ -54,7 +51,7 @@ export function play(runtime: Runtime, canvas: HTMLCanvasElement, ui: HTMLElemen
   }
   bind()
   const feedback = (message: string) => { hud.feedback.textContent = message }
-  const tools = connectionTools(ui, () => selection, () => yard.connections, () => {
+  const tools = connectionTools(ui, () => selection, () => yard.connections, () => yard.works, () => {
     const piece = selection.piece
     const pos = piece.mesh.position
     const hit = yard.solver.raycast(pos.add(new Vector3(0,8,0)), pos)
@@ -62,9 +59,9 @@ export function play(runtime: Runtime, canvas: HTMLCanvasElement, ui: HTMLElemen
     select(piece,hit.hitPointWorld)
     refresh()
   }, feedback)
-  const earth=terrainTools(ui.querySelector('.site-tools')!,scene,()=>yard,()=>selection.piece,()=>{
-    push=undefined; applied=undefined; hud.push.disabled=false
-  },feedback)
+  const toolbox=ui.querySelector<HTMLElement>('.site-tools')!
+  const earth=terrainTools(toolbox,scene,()=>yard,()=>selection.piece,feedback)
+  const team=teamTools(toolbox,()=>yard,()=>selection,(piece,point)=>{select(piece,point); refresh()},feedback)
   let inventoryRevision = -1
   function inventory() {
     if (inventoryRevision === yard.revision) return
@@ -78,26 +75,16 @@ export function play(runtime: Runtime, canvas: HTMLCanvasElement, ui: HTMLElemen
   }
   function tick() {
     if (yard.terminal) return
-    tools.execute()
-    applied = undefined
-    if (push) {
-      const result = push.apply(STEP)
-      applied = result
-      if (!result || result.finished) {
-        hud.feedback.textContent = result ? 'Spinta conclusa.' : 'Contatto perso. Spinta interrotta.'
-        push = undefined
-        hud.push.disabled = false
-      } else {
-        hud.feedback.textContent = push.worker + ' in spinta.'
-      }
-    }
-    yard.step(STEP,feedback,selection.piece,applied?.force.length())
+    yard.step(STEP,feedback)
     if (yard.terminal) { clock.running = false; feedback(yard.terminal + ' Ricomincia il cantiere.') }
   }
   function refresh() {
     inventory()
     tools.refresh()
     earth.refresh()
+    team.refresh()
+    const applied=yard.works.applied.find(a=>a.selection.piece===selection.piece)
+    hud.push.disabled=!!yard.terminal
     const { piece } = selection
     hud.time.textContent = format(clock.ticks * STEP, 3) + ' s'
     hud.mode.textContent = clock.running ? 'In corso' : 'In pausa'
@@ -116,14 +103,11 @@ export function play(runtime: Runtime, canvas: HTMLCanvasElement, ui: HTMLElemen
     if (yard.terminal) feedback(yard.terminal + ' Ricomincia il cantiere.')
     contact.position.copyFrom(applicationPoint(selection))
     gravity.mesh.isVisible = hud.vectors.checked
-    force.mesh.isVisible = hud.vectors.checked && Boolean(applied || push)
+    force.mesh.isVisible = hud.vectors.checked && Boolean(applied)
     if (gravity.mesh.isVisible) gravity.draw(member?.intact ? Vector3.Center(member.parts[0].mesh.position,member.parts[1].mesh.position) : piece.mesh.position, Vector3.Down())
     if (force.mesh.isVisible) {
-      const point = applicationPoint(selection)
-      const worker = yard.crew.find(w => w.mesh.name === push?.worker)
-      const direction = applied?.force ?? point.subtract(worker!.mesh.position)
-      direction.y = 0
-      force.draw(point, direction)
+      const point = applicationPoint(applied!.selection)
+      force.draw(point,applied!.force)
     }
   }
   hud.select.onchange = () => {
@@ -134,18 +118,21 @@ export function play(runtime: Runtime, canvas: HTMLCanvasElement, ui: HTMLElemen
   const pointer = scene.onPointerObservable.add(() => {
     const pick = scene.pick(scene.pointerX, scene.pointerY)
     const piece = yard.pieces.find(p => p.mesh === pick?.pickedMesh)
-    if (pick?.pickedPoint && pick.pickedMesh?.name==='Suolo') earth.pick(pick.pickedPoint.x,pick.pickedPoint.z)
+    if (pick?.pickedPoint && pick.pickedMesh?.name==='Suolo') {
+      earth.pick(pick.pickedPoint.x,pick.pickedPoint.z);team.pick(pick.pickedPoint.x,pick.pickedPoint.z)
+    }
+    const worker=yard.crew.findIndex(w=>w.mesh===pick?.pickedMesh)
+    if (worker>=0) team.worker(worker)
     if (piece && pick?.pickedPoint) { select(piece, pick.pickedPoint); refresh() }
   }, PointerEventTypes.POINTERTAP)
   hud.play.onclick = () => { clock.running = !clock.running; refresh() }
   hud.step.onclick = () => { if (!clock.running) clock.step(tick); refresh() }
   hud.vectors.onchange = refresh
   hud.push.onclick = () => {
-    push = preparePush(yard, selection)
-    if (push && yard.works.order && yard.crew[yard.works.order.worker].mesh.name===push.worker) yard.works.stop()
-    hud.push.disabled = Boolean(push)
-    hud.feedback.textContent = !push ? 'Punto fuori portata o coperto. Scegli un lato vicino a un lavoratore.' :
-      clock.running ? push.worker + ' pronto.' : push.worker + ' pronto. Avvia o esegui un passo.'
+    try {
+      const i=yard.works.quickPush(selection)
+      feedback(yard.crew[i].mesh.name+' pronto. Avvia o esegui un passo.')
+    } catch (e) {feedback(e instanceof Error?e.message:'Punto fuori portata.')}
     refresh()
   }
   hud.home.onclick = view.home
@@ -159,6 +146,7 @@ export function play(runtime: Runtime, canvas: HTMLCanvasElement, ui: HTMLElemen
     tools.reset()
     bind()
     earth.reset()
+    team.reset()
     view.home()
     refresh()
   }

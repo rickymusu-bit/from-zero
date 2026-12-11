@@ -1,7 +1,8 @@
 import { Vector3 } from '@babylonjs/core/Maths/math.vector'
 import type { PhysicsEngine } from '@babylonjs/core/Physics/v2/physicsEngine'
 import { materials } from '../science/materials'
-import { applicationPoint } from './push'
+import type { Mobile } from '../terrain/surface'
+import { applicationPoint, pointResponse } from './push'
 import type { ContactSelection } from './push'
 
 export function onSurface({ piece,local }: ContactSelection) {
@@ -19,7 +20,7 @@ export function onSurface({ piece,local }: ContactSelection) {
   return !innerCap && Number.isFinite(axial+radial)
 }
 
-function normalAt({ piece, local }: ContactSelection) {
+export function normalAt({ piece, local }: ContactSelection) {
   const g = piece.spec.geometry
   if (g.kind === 'wood') {
     if (Math.abs(local.y) > g.length/2 - 0.001) return new Vector3(0, Math.sign(local.y), 0)
@@ -59,10 +60,10 @@ export function validPath(eyes: ReturnType<typeof ropeEyes>, solver: PhysicsEngi
   return true
 }
 
-export function ropeKinematics(nodes: readonly ContactSelection[], eyes: ReturnType<typeof ropeEyes>) {
-  const gradients = nodes.map(() => Vector3.Zero())
+export function ropeKinematics(nodes: readonly ContactSelection[], eyes: ReturnType<typeof ropeEyes>, hand?: Mobile) {
+  const gradients = eyes.map(() => Vector3.Zero())
   let length = 0
-  for (let i=1; i<nodes.length; i++) {
+  for (let i=1; i<eyes.length; i++) {
     const span = eyes[i].point.subtract(eyes[i-1].point)
     length += span.length()
     span.normalize()
@@ -84,6 +85,12 @@ export function ropeKinematics(nodes: readonly ContactSelection[], eyes: ReturnT
     const local = g.angular.applyRotationQuaternion(piece.mesh.rotationQuaternion!.conjugate())
     const [ix,iy,iz] = piece.inertia
     inverseMass += g.linear.lengthSquared()/piece.mass + local.x**2/ix + local.y**2/iy + local.z**2/iz
+  }
+  if (hand) {
+    const last=eyes.length-1, axis=gradients[last]
+    const response=pointResponse(hand,eyes[last].point,axis)
+    rate+=Vector3.Dot(axis,response.velocity)
+    inverseMass+=response.inverseMass
   }
   return { length, rate, inverseMass, gradients }
 }
