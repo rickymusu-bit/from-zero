@@ -29,6 +29,20 @@ Per usare Chromium di sistema impostare `PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin
 
 [Piano operativo](docs/prototype-plan.md) · [Modelli e unità](docs/physics-models.md) · [Rapporto delle verifiche](docs/milestones.md)
 
+## Anteprime delle milestone
+
+La [preview principale](https://rickymusu-bit.github.io/from-zero/) apre la milestone più recente. Le precedenti sono giocabili agli indirizzi [M0](https://rickymusu-bit.github.io/from-zero/milestones/m0/), [M1](https://rickymusu-bit.github.io/from-zero/milestones/m1/), [M2](https://rickymusu-bit.github.io/from-zero/milestones/m2/) e [M3](https://rickymusu-bit.github.io/from-zero/milestones/m3/).
+
+Alla chiusura di ogni milestone di `codex/monolite-m0-m1`, parti dal checkout pulito della revisione validata, con le dipendenze del lockfile installate. Per il primo utilizzo crea un worktree separato con `git fetch origin gh-pages` e `git worktree add ../from-zero-pages gh-pages`. Per pubblicare, sostituisci M3 con la milestone appena validata.
+
+```sh
+git -C ../from-zero-pages pull --ff-only origin gh-pages
+node scripts/commit-preview.mjs M3 ../from-zero-pages
+git -C ../from-zero-pages push origin gh-pages
+```
+
+GitHub Pages pubblica dalla radice di `gh-pages`. Ogni commit identifica la revisione sorgente. Verifica il completamento di **pages build and deployment** e l’avvio del gioco su `/from-zero/milestones/mN/`.
+
 ## Comandi del cantiere
 
 Trascina per orbitare, usa la rotella o il pizzico per lo zoom. Per spostare il centro della vista usa il trascinamento col tasto destro o due dita. **Centra vista** ripristina l’inquadratura.
