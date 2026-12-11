@@ -10,11 +10,13 @@ import type { Material } from '@babylonjs/core/Materials/material'
 import type { HavokPlugin } from '@babylonjs/core/Physics/v2/Plugins/havokPlugin'
 import { soil, SoilGrid } from '../science/soil'
 
+import { terrainVolume } from './volume'
+
 export interface Mobile { mesh: Mesh; body: PhysicsBody }
 const divisions = 24
 
-export function groundSurface(scene: Scene, grid: SoilGrid, material?: Material) {
-  const tiles: (Mobile & { ids: number[]; positions: number[]; indices: number[]; normals: number[]; shape: () => PhysicsShapeMesh })[] = []
+export function groundSurface(scene: Scene, grid: SoilGrid, material?: Material, solidGround = false) {
+  const tiles: (Mobile & { ids: number[]; positions: number[]; indices: number[]; volume?: ReturnType<typeof terrainVolume>; normals: number[]; shape: () => PhysicsShapeMesh })[] = []
   const owners: number[][] = Array.from({length:grid.mass.length},()=>[])
   const native = (scene.getPhysicsEngine()!.getPhysicsPlugin() as HavokPlugin)._hknp
   for (let iz=0; iz<grid.count-1; iz+=divisions) for (let ix=0; ix<grid.count-1; ix+=divisions) {
@@ -30,7 +32,9 @@ export function groundSurface(scene: Scene, grid: SoilGrid, material?: Material)
       uvs.push(grid.x(i)/grid.size,grid.z(i)/grid.size)
       if (x<nx-1 && z<nz-1) indices.push(j,j+1,j+nx,j+nx,j+1,j+nx+1)
     }
+    const volume=solidGround?terrainVolume(grid,ids,nx,nz,positions,indices,uvs):undefined
     const data = new VertexData()
+    if(volume)data.colors=volume.colors
     const normals: number[] = []
     VertexData.ComputeNormals(positions,indices,normals)
     Object.assign(data,{positions,indices,normals,uvs})
@@ -44,7 +48,7 @@ export function groundSurface(scene: Scene, grid: SoilGrid, material?: Material)
       return s
     }
     body.shape=shape()
-    tiles.push({mesh,body,ids,positions,indices,normals,shape})
+    tiles.push({mesh,body,ids,positions,indices,normals,shape,volume})
   }
   const bodies = new Set(tiles.map(t=>t.body))
   function flush(mobiles: readonly Mobile[]) {
@@ -54,6 +58,8 @@ export function groundSurface(scene: Scene, grid: SoilGrid, material?: Material)
     for (const tile of dirty) {
       const t=tiles[tile]
       t.ids.forEach((v,j)=>{t.positions[j*3+1]=grid.height(v)})
+      t.volume?.update()
+      if(t.volume)t.mesh.updateVerticesData(VertexBuffer.ColorKind,t.volume.colors)
       VertexData.ComputeNormals(t.positions,t.indices,t.normals)
       t.mesh.updateVerticesData(VertexBuffer.PositionKind,t.positions,true)
       t.mesh.updateVerticesData(VertexBuffer.NormalKind,t.normals)

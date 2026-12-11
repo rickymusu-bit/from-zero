@@ -1,3 +1,5 @@
+import { ShapeCastResult } from '@babylonjs/core/Physics/shapeCastResult'
+import type { HavokPlugin } from '@babylonjs/core/Physics/v2/Plugins/havokPlugin'
 import { Color3 } from '@babylonjs/core/Maths/math.color'
 import { Vector3 } from '@babylonjs/core/Maths/math.vector'
 import { MeshBuilder } from '@babylonjs/core/Meshes/meshBuilder'
@@ -44,7 +46,7 @@ export class SandboxWorld {
   private readonly coordinates:Vector3[][]=[]
 
   constructor(readonly scene: Scene, soil: Material, readonly finishes?: Record<Part['material'],Material>) {
-    this.ground = groundSurface(scene, this.grid, soil)
+    this.ground = groundSurface(scene, this.grid, soil, true)
     const lines = this.coordinates
     const point = (x: number, z: number) => new Vector3(x, this.grid.surface(x,z) + .008, z)
     for (let k = -12; k <= 12; k++) {
@@ -73,6 +75,25 @@ export class SandboxWorld {
     const kg=this.earth.edit(tool,x,z,radius,depth,[...this.parts.values()])
     this.flushGround()
     return kg
+  }
+
+  seatOnGround(p:Part,x:number,z:number):Part {
+    const y=this.grid.surface(x,z)
+    const next={...p,position:[x,y,z] as Part['position']}
+    validatePart(next,[...this.parts.values()].map(s=>s.p))
+    // Use the very same collider as the final piece. Its temporary body stays
+    // outside the cast so the former pose of an edited part can be ignored.
+    const probe=solidBody(this.scene,{...next,position:[x,-100,z]})
+    try{
+      const plugin=this.scene.getPhysicsEngine()!.getPhysicsPlugin() as HavokPlugin
+      const start=new Vector3(x,y+Math.hypot(...p.size)+.05,z)
+      const end=new Vector3(x,y-.05,z),hit=new ShapeCastResult()
+      plugin.shapeCast({shape:probe.body.shape!,rotation:probe.mesh.rotationQuaternion!,startPosition:start,
+        endPosition:end,ignoreBody:this.parts.get(p.id)?.body??probe.body,shouldHitTriggers:false},new ShapeCastResult(),hit)
+      if(!hit.hasHit||!hit.body||!this.ground.bodies.has(hit.body))throw Error('Lo spazio di posa sul terreno è occupato.')
+      next.position[1]=start.y+(end.y-start.y)*hit.hitFraction+.001
+      return next
+    }finally{probe.owner.dispose()}
   }
 
   put(p:Part, check = true) {

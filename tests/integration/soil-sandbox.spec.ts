@@ -12,6 +12,8 @@ for(const dt of [1/60,1/120])test('S3 portanza, deposito e appoggi a '+1/dt+' Hz
   expect(Math.abs(d.balance)).toBeLessThan(1e-6)
   expect(d.stock).toBeCloseTo(d.dug-d.filled,8)
   expect(d.leveled).toBeGreaterThan(0)
+  expect(d.sideX).toBeCloseTo(-12,3);expect(d.bottomY).toBeCloseTo(-1.15,3)
+  expect(d.rampSeat).toBeCloseTo(2.501,2)
   expect(d.rayError).toBeLessThan(.002);expect(d.fallen).toBeGreaterThan(.15)
   expect(d.rockRefused&&d.blocked).toBe(true)
 })

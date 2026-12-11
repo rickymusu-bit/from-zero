@@ -3,7 +3,7 @@ import { Color3 } from '@babylonjs/core/Maths/math.color'
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial'
 import { DynamicTexture } from '@babylonjs/core/Materials/Textures/dynamicTexture'
 
-export function appearance(scene: Scene) {
+export function appearance(scene: Scene, soilBase = '#ada785') {
   const material = (name: string, color: string) => {
     const m = new StandardMaterial(name, scene)
     m.diffuseColor = Color3.FromHexString(color)
@@ -30,7 +30,7 @@ export function appearance(scene: Scene) {
     m.diffuseTexture = texture
     return m
   }
-  const soil=textured('Terra', '#ada785', 9, false)
+  const soil=textured('Terra', soilBase, 9, false)
   const texture=soil.diffuseTexture!
   texture.wrapU=texture.wrapV=DynamicTexture.WRAP_ADDRESSMODE
   return { soil, stone: textured('Granito', '#a8afb0', 2, false),
