@@ -8,7 +8,13 @@ Prototipo 3D a scala metrica. Il branch `prototype/physics-sandbox` segue il [pi
 
 In **Solidi** scegli **Legno** e **Parallelepipedo**, poi tocca il terreno. Appare subito un pezzo di legno opaco. Tocca il pezzo per selezionarlo. Trascinalo per spostarlo sul piano orizzontale. Il trascinamento iniziato sul terreno libero ruota la vista.
 
-Vicino al pezzo trovi **Dimensioni**, **Sposta**, **Ruota** e **Collega**. In **Dimensioni** scrivi le misure in metri. Per un movimento preciso scegli un asse e inserisci la distanza con segno o l’angolo in gradi. Ad esempio, con **Sposta**, asse **Y**, distanza **3**, sollevi il pezzo di tre metri. Premi **Simula** per lasciarlo cadere. La quota del centro è visibile durante la prova. Per creare un altro pezzo usa **Nuovo pezzo** o scegli un altro materiale o forma.
+Vicino al pezzo trovi **Sposta**, **Ruota**, **Dimensioni**, **Collega**, **Duplica** ed **Elimina**. Seleziona uno dei primi tre strumenti e trascina nella vista. La camera si blocca automaticamente. Il pulsante con il lucchetto permette anche di bloccare o sbloccare la vista a mano.
+
+- **Sposta**. Un dito muove il pezzo lateralmente e in altezza. Due dita trascinate insieme avanti o indietro regolano la profondità. I tasti **X**, **Y** e **Z** limitano il movimento a un asse del mondo.
+- **Ruota**. Trascina un dito per inclinare e girare il pezzo. Torci due dita per ruotarlo attorno alla direzione di vista. Puoi anche scegliere un asse.
+- **Dimensioni**. Allarga o avvicina due dita, oppure trascina un angolo della cornice per cambiare scala. Per modificare una sola dimensione del parallelepipedo, scegli **X**, **Y** o **Z** e trascina. Per cilindri e dischi puoi scegliere diametro o altezza/spessore. Una sfera conserva il suo diametro uniforme.
+
+Il rilascio conferma il gesto. Con un asse selezionato, un trascinamento a destra o in alto aumenta il valore. **Duplica** crea e seleziona una copia libera accanto al pezzo. **Elimina** rimuove il pezzo selezionato. In **Progetto** trovi **Annulla** e **Ripeti**. Per impostare valori esatti apri **Strumenti → Solidi → Editor numerico e maniglie**.
 
 Con **Collega**, scegli il tipo di giunto e tocca la faccia del secondo pezzo. Unione rigida e cerniera accostano il primo pezzo alla faccia scelta. La corda lega le due superfici rivolte l’una verso l’altra e conserva le posizioni dei pezzi. Il pannello **Giunti** consente anche di scegliere liberamente entrambi gli attacchi, l’asse della cerniera, il lasco e il diametro della corda.
 

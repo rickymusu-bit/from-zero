@@ -11,3 +11,5 @@ Conservare la massa del terreno e del deposito virtuale. Aggiornare mesh e colli
 Usare l’italiano nell’interfaccia. Rendere i comandi accessibili su touch. Mantenere fixture e criteri di verifica indipendenti dalle configurazioni del giocatore.
 
 Per il flusso oggetti S5 verificare anche la posa con un tocco sul suolo, la selezione e il trascinamento diretto del pezzo su touch, i comandi contestuali e la caduta con **Simula**. Il pannello numerico resta un ingresso secondario. Verificare le differenze di atmosfera e suolo nella vista renderizzata.
+
+Per l’editor gestuale S6 provare anche i passaggi fra uno e due contatti, il blocco e lo sblocco della camera, il ridimensionamento per forma e l’annullamento. Un gesto completo deve produrre una sola modifica del progetto.
