@@ -224,3 +224,30 @@ Il ciclo chiuso di quattro cubi con quattro vincoli ideali ha mostrato una deriv
 Il blocco da 1.000 kg ha base 0,50 × 0,50 m, altezza 1,53846 m e densità 2.600 kg/m³. Lo stesso blocco resta a Y = 0,769 m sulla terra compatta e a Y = 0,751/0,756 m sulla sabbia: l’appoggio residuo coinvolge più colonne. Scavo sulla roccia e deposito nello spazio occupato respinti a entrambe le frequenze. Il livellamento trasferisce terra all’interno dell’area e lascia invariato il deposito. Riproduzione con `npm run test:physics -- --grep S3`.
 
 **Esito S3.** Typecheck, lint e build riusciti, 16 unitari, 23 test fisici e 22 test end-to-end superati. Scelta del punto dalla vista, scavo, riporto e rifiuto della roccia provati con mouse e con tocco.
+
+**Deploy S3.** Sorgenti `16b181a`, Pages `1827fc4`. Verificati homepage, HTML, entry point JavaScript e WASM pubblici. [Apri S3](https://rickymusu-bit.github.io/from-zero/milestones/s3/)
+
+## S4 · Prototipo integrato
+
+**Prova grafica.** Nel browser condiviso privo di WebGL 2 è comparso il messaggio previsto. In una seconda finestra di Chromium grafico con SwiftShader, usando il mouse sul desktop, la maniglia verde ha spostato il centro di un cubo di legno da Y = 0,500 m a circa 1,648 m. La posa ha confermato il cubo da 520 kg. Dopo un passo la UI mostrava Pausa e 0,017 s. I banchi riproducibili usano Chromium headless; il profilo touch emula un Pixel 7 in verticale. Nessun telefono fisico disponibile.
+
+**Progetto e costruzioni.** La suite parte dalla pagina statica vuota. Costruisce i pezzi dai campi dell’editor e collega gli attacchi tramite la UI. La leva pivota su un cilindro libero; il pendolo scende su una base mobile; il disco ruota sul perno coassiale. I test confrontano le squadre sotto carico a 90° in legno–legno e legno–ferro e il trascinamento con corda. Sul terreno confrontano la trincea e i tre appoggi dello stesso blocco da 1.000 kg. Verificano la caduta delle sfere in aria e vuoto, il goniometro a 60° e 90°, il cronometro a 120 passi e il metro su un solido mobile.
+
+**Cedimento e adozione.** Nella prova da UI un primo comando lasciava attiva la forza di 40 kN per otto passi: il frammento accelerato usciva dal dominio e l’adozione veniva rifiutata. Il test adesso interrompe il carico al primo cedimento rilevato, adotta i quattro corpi e verifica nel progetto salvato che la connessione dell’estremità appartenga alla metà corretta. Il caricamento del progetto conserva forme, terreno, atmosfera e connessioni. La ripresa dopo pausa conserva la dinamica; l’adozione ricrea la scena a riposo.
+
+**Scena di riferimento.** Trenta travi su roccia in cinque file di sei, 15 unioni esterne e 30 sezioni interne. Il banco esegue quattro cicli da un secondo per frequenza e misura ciascun passo con `performance.now()`. Il tempo comprende forze, solver e campionamento delle sezioni ed esclude il rendering.
+
+| Misura locale | 60 Hz | 120 Hz |
+|---|---:|---:|
+| Tempo per passo, mediana | 0,7 ms | 0,7 ms |
+| 95° percentile | 2,7 ms | 1,7 ms |
+| Massimo osservato | 46,2 ms | 29,7 ms |
+| Corpi Havok / mesh a ogni ricostruzione | 76 / 77 | 76 / 77 |
+| Corpi Havok / mesh dopo smontaggio | 0 / 0 | 0 / 0 |
+| Errore di posizione alla riapertura dello snapshot | 0 m | 0 m |
+
+I 76 corpi comprendono 16 tile statici. Nel banco atmosferico aggiunto, una trave integra a due sezioni e un solido omogeneo equivalente, avviati con velocità assiale di 12 m/s, hanno conservato lo stesso spostamento del centro a 0,5 s entro 1 mm ad ambedue le frequenze. Una posa interamente sotto il ripiano viene respinta anche quando il collider non interseca la sola pelle triangolare del terreno. La scena costruita via UI usa 30 pezzi, tre giunti esterni, selezione multipla, tre reset e riapertura del salvataggio.
+
+**Riproduzione S4.** Dopo i comandi di preparazione del README, `npm run test:physics -- --grep S4` esegue il banco dei 30 pezzi a 60/120 Hz. `npm run test:e2e -- --grep S4` ricostruisce le scene dalla UI; aggiungere `--project=touch` per il solo profilo Pixel 7. Le configurazioni dei banchi vivono esclusivamente nei test. [Costruzioni dalla UI](../tests/e2e/assemblies.spec.ts) · [Banco e conteggi](../tests/integration/assembly.ts) · [Parametri e limiti](physics-models.md)
+
+**Esito S4 sulla build di rilascio.** Typecheck, lint e build completati. Sono passati 17 test unitari, 25 prove di integrazione fisica e 38 prove dell’interfaccia, 19 su desktop e 19 sul profilo touch. Nella scena da 30 pezzi gli intervalli tra frame (mediana / 95° percentile) erano 66,7 / 100,1 ms sul profilo desktop e 16,7 / 50,1 ms sul profilo touch. Questi tempi provengono da Chromium con rendering software e viewport differenti. La velocità su telefoni fisici resta da misurare.
