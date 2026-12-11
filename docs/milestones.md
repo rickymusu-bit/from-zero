@@ -184,3 +184,25 @@ Il primo banco richiedeva esplicitamente il materiale Babylon prima di costruire
 Il test con un punto scelto sulla mesh ha rilevato l’assenza del modulo di ray picking nella build sandbox. Dopo l’import esplicito, il punto selezionato segue il solido in caduta e la cancellazione del pezzo invalida la lettura. Il banco di posa ha verificato il rifiuto della copia esattamente sovrapposta e di una dimensione nulla: resta un solo corpo alla quota iniziale di 2 m. Ispezione della build a 1280 × 720 e nel viewport Pixel 7 in verticale con un cubo sospeso e il pannello aperto.
 
 **Esito S1.** Typecheck, lint e build riusciti, 16 unitari, 19 prove fisiche e 18 prove dell’interfaccia superate. Il telefono usato nel gate è emulato.
+
+**Deploy S1.** Sorgenti `6a745e5`, Pages `89f15c6`. HTML, entry point JavaScript, WASM e homepage verificati con SHA-256. [Apri S1](https://rickymusu-bit.github.io/from-zero/milestones/s1/)
+
+## S2 · Collegamenti e materiali
+
+| Banco Havok | 60 Hz | 120 Hz |
+|---|---:|---:|
+| Unione a 90°, legno–legno, deriva massima in 10 s | 0,025 mm / 0,024° | 0,006 mm / 0,006° |
+| Stessa prova legno–ferro | 0,032 mm / 0,025° | 0,008 mm / 0,006° |
+| Pendolo su base libera, scarto massimo fra attacchi | 1,99 mm | 0,27 mm |
+| Disco su asse, velocità e scarto massimo | 2,76 rad/s / 0,31 mm | 2,76 rad/s / 0,08 mm |
+| Momento sotto carico subcritico, trave di legno, attesi 90 N·m | 97,118 N·m | 97,161 N·m |
+| Massa delle due metà dopo il cedimento della trave | 13,312 kg | 13,312 kg |
+| Corda, picco prima del sovraccarico | 394 N | 435 N |
+
+Il banco del giunto applica 8 N eccentrici mentre i due pezzi poggiano sul suolo. Il pendolo e la base sono entrambi dinamici. La prova del disco applica una forza tangenziale per 0,25 s. La corda inizialmente lasca ha trazione nulla, poi trascina il pezzo di 0,46–0,47 m e cede al sovraccarico. Nel legno rettangolare (4 × 0,08 × 0,08 m) e nel ferro circolare (2 m × Ø 0,08 m) un attacco rigido all’estremità continua a riferirsi alla seconda metà dopo il cedimento centrale. I due corpi conservano massa e velocità perché al cedimento si rimuove soltanto il vincolo interno.
+
+**Limite osservato.** Un primo fixture in legno lungo 2 m applicava coppie impulsive troppo grandi per la dinamica delle metà leggere. Il momento misurato a 60 Hz raggiungeva circa 1.666 N·m e la sezione restava integra. Il banco qualificato usa una trave da 4 m e coppie subcritiche misurabili di 90 N·m. Al sovraccarico misura 8,77 e 8,70 kN·m nel gate completo. Nel ferro i picchi impulsivi al cedimento differiscono (22,9 e 44,7 kN·m): il test qualifica il rilascio del materiale, senza assegnare a questi picchi il significato di resistenza dinamica misurata.
+
+Il ciclo chiuso di quattro cubi con quattro vincoli ideali ha mostrato una deriva massima di 0,105 mm a 60 Hz e 0,026 mm a 120 Hz in 10 s. Il banco S2 isolato prima di aggiungere il ciclo misurava 90,000 N·m nel legno; nel banco completo la differenza dal riferimento sale a circa l’8%. La risoluzione dei vincoli è sensibile all’ordine e alla storia del mondo.
+
+**Esito S2.** Typecheck, lint e build riusciti, 16 unitari, 21 test fisici e 20 test end-to-end superati. L’interfaccia su desktop e touch ha creato l’unione, richiesto lo scollegamento prima della cancellazione e rilasciato il giunto.
