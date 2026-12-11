@@ -1,12 +1,8 @@
-# From Zero · La casa comune
+# From Zero · Sandbox fisica
 
-Sandbox ingegneristico nell’Italia centrale dell’VIII secolo a.C. Il primo problema è costruire un riparo per due famiglie e verificarlo sotto pioggia, vento e durante la vita domestica. La prima tappa rende provabile il catalogo sul pianoro.
+Prototipo 3D a scala metrica. Il branch `prototype/physics-sandbox` segue il [piano S0–S4](docs/physics-sandbox-plan.md). La vista iniziale apre il terreno vuoto. Trascina per orbitare, usa la rotella o due dita per lo zoom, il tasto destro o due dita per spostare il centro. **Passo singolo** avanza di 1/60 s. **Ripristina** torna alla configurazione di costruzione.
 
-[Apri la preview C1](https://rickymusu-bit.github.io/from-zero/milestones/c1/)
-
-## Prova il cantiere
-
-Scegli un materiale, indica una posizione sul terreno e regola l’orientamento. La sagoma e la stima di manodopera cambiano prima della conferma. In **Strumenti** scegli la pala per delimitare lo scavo con due tocchi o un trascinamento, oppure la corda per indicare un punto sul legno. **Aggiungi al piano** registra la proposta. **Piano** elenca le voci e permette di rimuovere l’ultima. Il piano dura per la sessione corrente. Esecuzione dei lavori, casa finita e verifiche di abitabilità fanno parte delle tappe successive.
+Le regressioni sono disponibili aggiungendo `?laboratorio=casa`, `?laboratorio=monolite` o `?diagnostica=1` all’URL locale. [Inventario del riuso](docs/sandbox-audit.md) · [Anteprima storica C1](https://rickymusu-bit.github.io/from-zero/milestones/c1/)
 
 ## Avvio
 
@@ -33,18 +29,16 @@ npm run test:e2e
 
 Per usare Chromium di sistema impostare `PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin/chromium`. La CI esegue le stesse suite su push e pull request.
 
-[Piano operativo](docs/prototype-plan.md) · [Modelli e unità](docs/physics-models.md) · [Rapporto delle verifiche](docs/milestones.md)
+[Piano operativo](docs/physics-sandbox-plan.md) · [Modelli e unità](docs/physics-models.md) · [Rapporto delle verifiche](docs/milestones.md)
 
 ## Pubblicazione
 
-Il branch di lavoro è `codex/monolite-m0-m1`. Le preview della casa usano gli identificativi C1, C2 e successivi. La radice di GitHub Pages apre la più recente. I percorsi storici del laboratorio M0–M4 restano consultabili, per esempio [M4](https://rickymusu-bit.github.io/from-zero/milestones/m4/).
-
-Dopo aver validato e committato i sorgenti, usare il worktree separato del branch Pages.
+Dopo la verifica e il commit dei sorgenti, aggiornare il worktree separato di gh-pages. Per esempio, per S1:
 
 ```sh
 git -C ../from-zero-pages pull --ff-only origin gh-pages
-node scripts/commit-preview.mjs C1 ../from-zero-pages
+node scripts/commit-preview.mjs S1 ../from-zero-pages
 git -C ../from-zero-pages push origin gh-pages
 ```
 
-Verificare il completamento del deploy, poi aprire il catalogo sia dalla radice sia dal percorso dedicato.
+Per le milestone S lo script crea una cartella dedicata `milestones/sN/`. Verificare che il documento pubblico e il WASM corrispondano alla build prima di annunciare la preview.

@@ -4,7 +4,7 @@ test('casa comune, catalogo, pose e scavo dalla build pubblicabile',async({page}
   const touch=info.project.name==='touch'
   const errors:string[]=[]
   page.on('pageerror',e=>errors.push(e.message))
-  await page.goto('http://127.0.0.1:4184/from-zero/')
+  await page.goto('http://127.0.0.1:4184/from-zero/?laboratorio=casa')
   const button=(name:string)=>page.getByRole('button',{name,exact:true})
   const press=async(name:string)=>{if(touch)await button(name).tap();else await button(name).click()}
   const canvas=page.getByLabel('Terreno del pianoro')

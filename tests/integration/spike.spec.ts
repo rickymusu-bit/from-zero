@@ -23,8 +23,8 @@ for (const dt of [1/60, 1/120]) {
   })
 }
 
-test('il ramo apre il cantiere nella build statica', async ({ page }) => {
-  await page.goto('http://127.0.0.1:4184/from-zero/')
+test('la regressione C1 apre il cantiere nella build statica', async ({ page }) => {
+  await page.goto('http://127.0.0.1:4184/from-zero/?laboratorio=casa')
   await expect(page.getByText('La casa comune', { exact: true })).toBeVisible()
 })
 

@@ -3,7 +3,7 @@ import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync
 import { join, resolve } from 'node:path'
 
 const [milestone, destination] = process.argv.slice(2)
-if (!/^[MC](0|[1-9]\d*)$/.test(milestone ?? '') || !destination) {
+if (!/^[MCS](0|[1-9]\d*)$/.test(milestone ?? '') || !destination) {
   throw Error('Uso: node scripts/commit-preview.mjs C1 /percorso/worktree-gh-pages')
 }
 const git = (cwd, ...args) =>
@@ -21,17 +21,20 @@ const revision = git(source, 'rev-parse', 'HEAD')
 execFileSync('npm', ['run', 'build'], { cwd: source, stdio: 'inherit' })
 const archive = join(pages, 'milestones')
 const folder = milestone.toLowerCase()
+if (milestone.startsWith('S') && existsSync(join(archive, folder))) throw Error('Questa anteprima sandbox esiste già.')
 mkdirSync(archive, { recursive: true })
 cpSync(join(source, 'dist'), join(archive, folder), { recursive: true })
 
 // Serve the latest game at the project URL. Its assets live with its snapshot.
-const latest = readdirSync(archive, { withFileTypes: true })
-  .filter(entry => entry.isDirectory() && /^[mc](0|[1-9]\d*)$/.test(entry.name))
-  .map(entry => entry.name)
-  .sort((a, b) => Number(b.startsWith('c')) - Number(a.startsWith('c')) || Number(b.slice(1)) - Number(a.slice(1)))[0]
-const index = readFileSync(join(archive, latest, 'index.html'), 'utf8')
-if (!index.includes('<head>')) throw Error('La build non contiene il documento HTML previsto.')
-writeFileSync(join(pages, 'index.html'), index.replace('<head>', `<head>\n  <base href="./milestones/${latest}/">`))
+if (!milestone.startsWith('S')) {
+  const latest = readdirSync(archive, { withFileTypes: true })
+    .filter(entry => entry.isDirectory() && /^[mc](0|[1-9]\d*)$/.test(entry.name))
+    .map(entry => entry.name)
+    .sort((a, b) => Number(b.startsWith('c')) - Number(a.startsWith('c')) || Number(b.slice(1)) - Number(a.slice(1)))[0]
+  const index = readFileSync(join(archive, latest, 'index.html'), 'utf8')
+  if (!index.includes('<head>')) throw Error('La build non contiene il documento HTML previsto.')
+  writeFileSync(join(pages, 'index.html'), index.replace('<head>', `<head>\n  <base href="./milestones/${latest}/">`))
+}
 if (!existsSync(join(pages, '.nojekyll'))) writeFileSync(join(pages, '.nojekyll'), '')
 git(pages, 'add', '--', '.nojekyll', 'index.html', `milestones/${folder}`)
 if (git(pages, 'diff', '--cached', '--name-only')) {

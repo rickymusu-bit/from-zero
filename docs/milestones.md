@@ -147,3 +147,20 @@ Nuova serie di preview ambientata nell’Italia centrale tirrenica dell’VIII s
 Typecheck, lint e build completati. Superati 13 test unitari, 17 prove d’integrazione fisica e 12 prove di interfaccia. Per isolare il nuovo percorso usare `npm run test:e2e -- --grep 'casa comune'`. [Piano di sviluppo](prototype-plan.md) · [Parametri delle stime](physics-models.md#c1--il-pianoro-della-casa-comune)
 
 **Precisione touch.** La prima esecuzione remota ha rilevato un tocco mancato al bordo di un palo sottile. Per la corda, se il raggio centrale manca il legno, si cercano intersezioni visibili in un raggio di 12 pixel CSS attorno al dito. Il punto registrato appartiene alla superficie colpita.
+
+## S0 · Ingresso della sandbox
+
+Baseline su `257a595`, Node 24.22.3, Chromium di sistema su Linux. Dopo `npm ci`, typecheck, lint e build riusciti, 13 test unitari, 17 prove fisiche e 12 prove end-to-end superate. Il WASM proviene dal lockfile. In questo ambiente i server di Playwright richiedono l’accesso alla rete locale.
+
+L’ingresso predefinito apre il terreno di 24 × 24 m. I test C1 che aprivano la radice ora usano `?laboratorio=casa`. Asserzioni storiche conservate. Il test della sandbox aziona centra vista, passo, ripresa, pausa e reset con mouse e tocco. Il telefono è emulato con il profilo Pixel 7. Per riprodurre le verifiche di browser impostare `PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin/chromium` e usare i comandi del README.
+
+[Inventario prima dell’implementazione](sandbox-audit.md)
+
+### Riferimenti per i gate successivi
+
+- S1: analitica di volume, massa e momenti principali con errore relativo inferiore a 10⁻⁹. Nel vuoto, sfere di legno e ferro di diametro 0,10 m da Y=18 m: scarto tra i tempi di contatto al massimo un tick. Alla quota dopo 0,5 s: errore rispetto alla parabola inferiore a g × 0,5 × Δt, determinato dall’integrazione semi-implicita. In aria la sfera leggera deve arrivare almeno un tick più tardi. Sul pendio di pendenza 0,55 un blocco di legno (μ=0,45) deve scendere; un disco in appoggio sul bordo deve traslare e ruotare. Metro di 5 m entro 1 mm, tempo di 1 s entro 1 µs.
+- S2: deriva relativa sotto 1 cm e 1° per 10 s su un assemblaggio quasi statico; carico sotto soglia e sovraccarico alla sezione interna distinti. Trazione nulla nel lasco, positiva all’ingaggio. Misurare il moto del perno separatamente dalla deriva delle ancore.
+- S3: scarti inferiori a 10⁻⁶ kg nel bilancio colonne + deposito e a 2 mm tra raycast e triangoli editati. Confrontare lo stesso carico e impronta sui tre suoli.
+- S4: angoli di 90° e 60° entro 0,1°, confronti del progetto salvato e riaperto, conta di corpi e mesh dopo reset. Riportare tempi per passo separati dal rendering.
+
+**Esito S0.** Typecheck, lint e build riusciti. Superati 13 test unitari, 17 test fisici e 14 test end-to-end. Dopo un passo la UI indica 0,017 s e dopo il ripristino 0,000 s su entrambi i profili. La build mantiene l’avviso di Vite sul bundle Babylon superiore a 500 kB.

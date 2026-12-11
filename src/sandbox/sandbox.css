@@ -1,0 +1,8 @@
+.sandbox { color:#eff2e8; font-family:"Barlow",system-ui,sans-serif }
+.sandbox header,.sandbox footer,.sandbox aside { pointer-events:auto; background:#1b302cfa; border:1px solid #63776c; border-radius:9px; box-shadow:0 6px 24px #172c2838 }
+.sandbox header { position:absolute; top:12px; left:12px; right:12px; display:flex; align-items:center; justify-content:space-between; padding:8px 14px }
+.sandbox header small { color:#e4bd80; font:600 11px monospace; letter-spacing:.12em; text-transform:uppercase }
+.sandbox h1 { margin:2px 0; font:600 20px/1.1 system-ui }
+.sandbox footer { position:absolute; bottom:max(10px,env(safe-area-inset-bottom)); left:50%; transform:translateX(-50%); display:flex; gap:5px; align-items:center; justify-content:center; padding:7px; width:max-content; max-width:calc(100% - 16px); flex-wrap:wrap }
+.sandbox #mode,.sandbox time { font-size:12px; padding:0 4px }
+.sandbox button { min-height:44px }

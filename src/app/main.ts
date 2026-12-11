@@ -15,8 +15,9 @@ async function start() {
       runDiagnostic(runtime, message => { status.textContent = message })
       return
     }
-    const { play } = new URLSearchParams(location.search).get('laboratorio')==='monolite'
-      ? await import('./game') : await import('../house/game')
+    const archive = new URLSearchParams(location.search).get('laboratorio')
+    const { play } = archive === 'monolite'
+      ? await import('./game') : archive === 'casa' ? await import('../house/game') : await import('../sandbox/game')
     const dispose = await play(runtime, canvas, ui)
     window.addEventListener('pagehide', event => { if (!event.persisted) dispose() })
   } catch (cause) {
