@@ -1,8 +1,8 @@
 # From Zero · Sandbox fisica
 
-**[Apri la sandbox 3D su GitHub Pages · S5](https://rickymusu-bit.github.io/from-zero/milestones/s5/)**
+**[Apri la sandbox 3D su GitHub Pages · S6](https://rickymusu-bit.github.io/from-zero/milestones/s6/)**
 
-Anteprime precedenti della sandbox · [S0](https://rickymusu-bit.github.io/from-zero/milestones/s0/) · [S1](https://rickymusu-bit.github.io/from-zero/milestones/s1/) · [S2](https://rickymusu-bit.github.io/from-zero/milestones/s2/) · [S3](https://rickymusu-bit.github.io/from-zero/milestones/s3/) · [S4](https://rickymusu-bit.github.io/from-zero/milestones/s4/)
+Anteprime precedenti della sandbox · [S0](https://rickymusu-bit.github.io/from-zero/milestones/s0/) · [S1](https://rickymusu-bit.github.io/from-zero/milestones/s1/) · [S2](https://rickymusu-bit.github.io/from-zero/milestones/s2/) · [S3](https://rickymusu-bit.github.io/from-zero/milestones/s3/) · [S4](https://rickymusu-bit.github.io/from-zero/milestones/s4/) · [S5](https://rickymusu-bit.github.io/from-zero/milestones/s5/)
 
 Prototipo 3D a scala metrica. Il branch `prototype/physics-sandbox` segue il [piano S0–S4](docs/physics-sandbox-plan.md). La vista iniziale apre il terreno vuoto. Trascina sullo spazio libero per orbitare, usa la rotella o due dita per lo zoom, il tasto destro o due dita per spostare il centro. **Passo singolo** avanza di 1/60 s. **Ripristina** torna alla configurazione di costruzione.
 
