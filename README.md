@@ -1,5 +1,9 @@
 # From Zero · Sandbox fisica
 
+**[Apri la sandbox 3D su GitHub Pages · S4](https://rickymusu-bit.github.io/from-zero/milestones/s4/)**
+
+Anteprime precedenti della sandbox · [S0](https://rickymusu-bit.github.io/from-zero/milestones/s0/) · [S1](https://rickymusu-bit.github.io/from-zero/milestones/s1/) · [S2](https://rickymusu-bit.github.io/from-zero/milestones/s2/) · [S3](https://rickymusu-bit.github.io/from-zero/milestones/s3/)
+
 Prototipo 3D a scala metrica. Il branch `prototype/physics-sandbox` segue il [piano S0–S4](docs/physics-sandbox-plan.md). La vista iniziale apre il terreno vuoto. Trascina per orbitare, usa la rotella o due dita per lo zoom, il tasto destro o due dita per spostare il centro. **Passo singolo** avanza di 1/60 s. **Ripristina** torna alla configurazione di costruzione.
 
 In **Solidi** scegli forma e materiale, indica le dimensioni in metri, il centro e gli angoli. **Anteprima** mostra la sagoma: puoi accostarla a una superficie con un tocco oppure regolare i campi prima di **Posa**. Seleziona un pezzo dalla vista o dall’elenco per modificarlo, duplicarlo o eliminarlo. **Misure** contiene metro e cronometro; puoi scegliere punti sulla superficie oppure inserire coordinate mondiali. Il pannello **Strumenti** si richiude per liberare la vista sul telefono.
