@@ -77,3 +77,35 @@ Il confronto di flessione usa la media sull’ultimo mezzo secondo dopo un secon
 **Verifica interattiva.** In Chromium grafico è stata montata una corda passante su tre pali scelti nel cantiere. Con 0,05 m di lasco, al primo passo sono stati impegnati 3,79 m di corda compresi gli avvolgimenti. Il pannello indicava 76,21 m liberi e 0 N. Le prove automatiche verificano anche l’ordine in pausa, il recupero, il taglio, la giunzione e il reset da desktop e touch emulato. Cinque ricostruzioni del cantiere verificano il rilascio dei 42 corpi e delle mesh. L’hardware mobile fisico resta da provare.
 
 **Riproduzione.** Con Node 24, seguire i comandi del [README](../README.md). Dopo la build, per i soli due banchi quantitativi usare `npm run test:physics -- --grep M2 --reporter=line`. Ogni banco stampa le misure JSON. La suite completa comprende 5 test unitari, 12 test di integrazione in browser e 6 end-to-end.
+
+## M3 · Terreno vivo
+
+**Ambito del gate.** Un solo suolo deformabile di 24 × 24 m sostiene pietra, pali e lavoratori. Scavo, deposito, livellamento, compattazione, frana e cedimento modificano la geometria di contatto. Il lavoratore porta fisicamente la terra fra due punti scelti dal giocatore. La verifica ha usato prima una scena isolata e poi l’ingresso normale del cantiere.
+
+**Banco Havok.** Chromium con WebGL 2 software. Ogni colonna corrisponde a un’esecuzione indipendente. Le piastre partono ferme, hanno entrambe massa 1.000 kg e poggiano su materiale con portanza iniziale di 47,5 kPa. Il confronto con F/A riguarda il primo intervallo persistente su superficie piana.
+
+| Grandezza misurata | 60 Hz | 120 Hz |
+|---|---:|---:|
+| Pressione su piastra da 1 × 1 m, attesi 9,81 kPa | 10,13 kPa | 10,07 kPa |
+| Pressione su piastra da 0,25 × 0,25 m, attesi 156,96 kPa | 155,39 kPa | 155,38 kPa |
+| Abbassamento del centro della piastra piccola a 3 s | 21,6 mm | 25,6 mm |
+| Abbassamento della piastra grande | meno di 0,1 mm in modulo | meno di 0,1 mm in modulo |
+| Quota del centro del blocco prima → dopo lo scavo di 0,32 m | +0,160 → −0,160 m | +0,160 → −0,160 m |
+| Salto di velocità del blocco nel sostituire i collider | 0 m/s | 0 m/s |
+| Deriva del palo in trincea con 2 N trasversali per 0,5 s | 0,041 mm | 0,027 mm |
+| Spostamento con 100 N dopo aver rimosso la sponda | 1,17 m | 1,23 m |
+| Estrazione di un secondo palo con sponde intatte e 260 N | 1,18 m | 1,14 m |
+| Scarto massimo fra raycast e superficie triangolata, attraversando la giunzione di due porzioni | 0,55 mm | 0,55 mm |
+| Rotolamento del palo sulla rampa costruita con terra scavata, a 0,8 s | 0,38 m | 0,40 m |
+
+La rampa ha interrotto anche una campata preesistente che passava lungo una riga della griglia. Il collegamento è stato rilasciato nello stesso aggiornamento, recuperando gli 80 m di scorta. Il blocco di prova sulla rampa si trovava a circa 0,27 m di quota al campione di 0,8 s, contro circa 0,10 m che avrebbe avuto a riposo sul vecchio piano. La prova della trincea leggeva una profondità trasversale di circa 0,175 m e un tiro stimato di 67 N per semipalo. Con la sponda rimossa la stima scende a zero e l’ancoraggio si muove. Un tiro sufficientemente forte estrae anche il palo dalla trincea intatta.
+
+**Frana e bilanci.** Aggiungendo 110 kg all’apice nel banco granulare, la quota passa da 1,214 a 0,271 m in 20 s. La variazione di massa misurata è 0 kg e l’energia potenziale cala di 575 J. Nella prova nel cantiere il quarto lavoratore scava 6 kg in 2 s, passa da 72 a 78 kg, percorre 1,81 m e deposita tutto il carico. Il fondo dello scavo scende di 6,0 cm. Il deposito raggiunge 6,6 cm, passa a 5,1 cm con la compattazione e a 4,5 cm con il livellamento. Il bilancio include il carico in transito. Il test richiede un errore inferiore a 0,000001 kg. Il deposito sotto il monolite e lo scavo fuori portata sono rifiutati.
+
+**Prova manuale.** Dal pannello della build in Chromium grafico, il primo lavoratore ha scavato nel punto X −1,00 m, Z −1,25 m. Il carico è passato da 0 a 18 kg e il pannello indicava quota −0,160 m dopo il rilassamento. La prova ha anche evidenziato una texture stirata ai bordi delle porzioni. È stata corretta la ripetizione della texture sul terreno.
+
+**Costo locale.** Nella sessione a 60 Hz gli aggiornamenti con almeno una porzione modificata hanno richiesto 3,1 ms di mediana e 15,8 ms al 95° percentile. A 120 Hz i valori erano 2,0 e 13,8 ms. La misura include ricostruzione delle mesh, sostituzione delle shape e risveglio dei corpi. Esclude il solver e il rendering del fotogramma.
+
+**Limiti osservati.** La differenza fra i cedimenti delle due frequenze è circa 4 mm. I picchi successivi di pressione della piastra piccola sono sensibili alla discretizzazione mentre l’impronta perde contatto. Nella prima prova la stima dell’area dipendeva dal materiale grafico e sottostimava anche la piastra grande. Il campionamento ora usa direttamente i triangoli inferiori. Per evitare depositi dentro un corpo, si conserva spazio anche intorno ai vertici che contribuiscono alla sua superficie d’appoggio. Nel caso provato, un deposito a 0,50 m dal lavoratore era respinto e uno a 0,75 m era accessibile. L’ancoraggio verificato è un palo in trincea aperta. I corpi interamente sepolti, gli strati coesivi e le cavità richiedono un altro modello. Il trasporto risolve tratti diretti liberi. La verifica touch usa un profilo emulato, su hardware Linux.
+
+**Riproduzione.** Con Node 24, seguire i comandi del [README](../README.md). Dopo la build, `npm run test:physics -- --grep M3 --reporter=line` esegue i due banchi temporali e il ciclo di lavoro. I risultati numerici sono nel log. Il workflow conserva i report JSON delle suite in directory separate. [Equazioni e parametri](physics-models.md#m3--terra-granulare-asciutta)

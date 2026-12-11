@@ -35,10 +35,9 @@ Trascina per orbitare, usa la rotella o il pizzico per lo zoom. Per spostare il 
 
 Tocca una superficie per scegliere il punto di applicazione. L’elenco consente di selezionare anche i pali più piccoli da tastiera o telefono. Il punto chiaro segue l’oggetto. **Spingi per 0,4 s** impegna un lavoratore a portata, con reazione fisica sul suo corpo. In pausa l’ordine resta in attesa. **Un passo** avanza di 1/60 s. Durante l’esecuzione puoi cambiare velocità, mettere in pausa e osservare massa, velocità, peso e spinta. **Ricomincia** ricostruisce il cantiere iniziale.
 
-Il contorno tratteggiato indica la destinazione. La scorta iniziale è di 80 m di corda. Il terreno è rigido e la manodopera permette la sola spinta locale. Il completamento della missione, i compiti di squadra e i salvataggi appartengono alle tappe successive.
+Il contorno tratteggiato indica la destinazione. La scorta iniziale è di 80 m di corda. I quattro lavoratori possono spingere e lavorare il terreno. Il completamento della missione, i compiti di squadra e i salvataggi appartengono alle tappe successive.
 
 [Parametri modificabili del cantiere](src/world/scenario.ts)
-
 
 ### Corde e legature
 
@@ -49,3 +48,11 @@ Per legare due pali scegli **Legatura tra pali** e indica due sezioni vicine a c
 **Slega** recupera lo spezzone. **Taglia a metà** ne restituisce due. **Giunta spezzoni** unisce i due più lunghi, impegna 0,36 m nella sovrapposizione e riduce la resistenza al nodo. Il contatore indica i metri liberi. Un palo spezzato lascia due frammenti dinamici selezionabili.
 
 [Catalogo dei materiali](src/science/materials.ts) · [Misure e limiti di M2](docs/milestones.md#m2--materiali-e-connessioni)
+
+### Lavori di terra
+
+Apri **Lavori di terra**, scegli un lavoratore e tocca un punto del suolo oppure inserisci X e Z. Il cerchio indica la zona scelta. **Scava** carica fino a 18 kg sul lavoratore. Per trasferirli scegli **Cammina al punto**, indica una destinazione libera e assegna l’ordine. Arrivato sul posto, scegli **Deposita** e indica un punto a portata di mano. **Livella** sposta terra fra colonne vicine e **Compatta** ne riduce il volume a massa costante.
+
+**Assegna lavoro** prepara l’azione anche in pausa. Il terreno si aggiorna ogni 0,1 s simulati, equivalenti a sei passi singoli. **Interrompi** conserva il carico e il lavoro già svolto. Il pannello mostra quota, portanza, pressione d’appoggio e terra trasportata. Un palo adagiato in una trincea può trattenere una corda finché le sponde reggono il tiro.
+
+[Modello del terreno](src/science/soil.ts) · [Misure e limiti di M3](docs/milestones.md#m3--terreno-vivo)
