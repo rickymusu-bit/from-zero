@@ -5,12 +5,16 @@ import type { Scene } from '@babylonjs/core/scene'
 import type { Material } from '@babylonjs/core/Materials/material'
 import { SoilGrid } from '../science/soil'
 import { groundSurface } from '../terrain/surface'
+import { clearSpan } from '../physics/rope-path'
+import type { PhysicsEngine } from '@babylonjs/core/Physics/v2/physicsEngine'
 import { solverStep } from '../physics/step'
 
 import { atmosphere, overlaps, solidBody } from './solid-body'
 import type { SolidBody } from './solid-body'
 import { validatePart } from './project'
-import type { Project, Part } from './project'
+import { beamAxis, splitBeam, connect, contactDamage, surfaceError, toWorld } from './structure'
+import type { Beam } from './structure'
+import type { Project, Part, Link, Attachment } from './project'
 
 export function terrainHeight(x: number) {
   return Math.max(0, Math.min(2, (x - 3) * .55))
@@ -18,6 +22,11 @@ export function terrainHeight(x: number) {
 
 export class SandboxWorld {
   readonly parts = new Map<string,SolidBody>()
+  readonly beams=new Map<string,Beam>()
+  readonly joints=new Map<string,ReturnType<typeof connect>>()
+  readonly damage=new Map<string,()=>number>()
+  private started=false
+  links:Link[]=[]
   air = true
   readonly grid = new SoilGrid(24, terrainHeight)
   readonly ground
@@ -60,16 +69,74 @@ export class SandboxWorld {
     this.parts.get(id)?.owner.dispose()
     this.parts.delete(id)
   }
+  bind(a:Attachment) {
+    const s=this.parts.get(a.part)
+    return s?{solid:s,local:Vector3.FromArray(a.point)}:this.beams.get(a.part)?.bind(a)
+  }
+  private ropeClear=(a:Vector3,b:Vector3,r:number)=>{
+    const dir=b.subtract(a).normalize().scale(r+.001)
+    return clearSpan(this.scene.getPhysicsEngine() as PhysicsEngine,a.add(dir),b.subtract(dir),
+      (p,q)=>this.grid.clearsSpan(p,q,r-.001))
+  }
+  validateLink(l:Link) {
+    const a=this.parts.get(l.a.part),b=this.parts.get(l.b.part)
+    if(!a||!b||a===b) throw Error('Scegli due pezzi diversi.')
+    if(![l.a.point,l.b.point,l.axis].every(v=>v.length===3&&v.every(Number.isFinite))) throw Error('Servono coordinate finite.')
+    if(surfaceError(a.p,l.a.point)>.004||surfaceError(b.p,l.b.point)>.004) throw Error('Gli attacchi devono appartenere alle superfici.')
+    const distance=Vector3.Distance(toWorld(a,Vector3.FromArray(l.a.point)),toWorld(b,Vector3.FromArray(l.b.point)))
+    if(l.kind==='rope') {
+      if(!Number.isFinite(l.rest)||l.rest<Math.max(.025,distance-.001)||l.rest>60) throw Error('La lunghezza deve coprire la campata ed essere fra 0,025 e 60 m.')
+      if(!this.ropeClear(toWorld(a,Vector3.FromArray(l.a.point)),toWorld(b,Vector3.FromArray(l.b.point)),l.diameter/2)) throw Error('Percorso della corda ostruito.')
+      if(!Number.isFinite(l.diameter)||l.diameter<.004||l.diameter>.08) throw Error('Diametro della corda da 0,004 a 0,08 m.')
+    } else {
+      if(distance>.025) throw Error('Accosta i due attacchi entro 2,5 cm.')
+      if(Math.hypot(...l.axis)<1e-6) throw Error('Indica un asse diverso da zero.')
+    }
+  }
+  begin() {
+    if(this.started)return
+    this.started=true
+    for(const s of [...this.parts.values()]) {
+      const axis=beamAxis(s.p)
+      if(axis===-1) {this.damage.set(s.p.id,contactDamage(s));continue}
+      const beam=splitBeam(s,axis,p=>{
+        const half=solidBody(this.scene,p)
+        half.mesh.material=s.mesh.material
+        half.mesh.metadata={part:p.id}
+        this.parts.set(p.id,half)
+        return half
+      })
+      this.beams.set(s.p.id,beam)
+      this.remove(s.p.id)
+    }
+    for(const l of this.links) this.joints.set(l.id,connect(l,this.bind(l.a)!,this.bind(l.b)!,this.ropeClear))
+  }
+  private release() {
+    for(const j of this.joints.values()) j.dispose()
+    for(const b of this.beams.values()) b.dispose()
+    this.beams.clear();this.joints.clear();this.damage.clear();this.started=false
+  }
   restore(project:Project) {
+    this.release()
+    this.links=project.links??[]
     for (const id of this.parts.keys()) this.remove(id)
     this.air=project.air
     for (const p of project.parts) this.put(p,false)
   }
+  push(a:Attachment,force:Vector3,dt:number) {
+    this.begin()
+    const e=this.bind(a)
+    if(e) e.solid.body.applyImpulse(force.scale(dt),toWorld(e.solid,e.local))
+  }
   step(dt: number) {
+    this.begin()
+    for(const j of this.joints.values()) j.apply(dt)
     if (this.air) for (const s of this.parts.values()) atmosphere(s,dt)
     solverStep(this.scene, dt)
+    for(const b of this.beams.values()) b.sample(dt)
   }
   dispose() {
+    this.release()
     for (const id of this.parts.keys()) this.remove(id)
     this.lines.dispose()
     this.ground.dispose()

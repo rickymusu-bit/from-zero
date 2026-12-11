@@ -14,8 +14,8 @@ export function anchorAt(world:SandboxWorld,point:Vector3,id?:string):Anchor {
 export function resolve(world:SandboxWorld,a:Anchor) {
   const p=Vector3.FromArray(a.point)
   if (!a.part) return p
-  const mesh=world.parts.get(a.part)?.mesh
-  return mesh && Vector3.TransformCoordinates(p,mesh.computeWorldMatrix(true))
+  const end=world.bind({part:a.part,point:a.point})
+  return end && Vector3.TransformCoordinates(end.local,end.solid.mesh.computeWorldMatrix(true))
 }
 export class Stopwatch {
   time=0

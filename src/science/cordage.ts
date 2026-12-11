@@ -5,12 +5,12 @@ export const axialRigidity = rope.modulus * section(rope.diameter).area
 export const knottedCapacity = rope.strength * section(rope.diameter).area * rope.knotEfficiency
 
 // Backward Euler for the single length coordinate. w = J M^-1 J^T (1/kg).
-export function tension(length: number, rest: number, rate: number, w: number, dt: number) {
+export function tension(length: number, rest: number, rate: number, w: number, dt: number, rigidity = axialRigidity) {
   if (!(rest > 0) || dt <= 0) return 0
   // Only the fraction after reaching L0 transfers impulse if a span takes up slack.
   const active = length >= rest ? dt : rate > 0 ? dt - (rest-length)/rate : 0
   if (active <= 0) return 0
-  const k = axialRigidity / rest
+  const k = rigidity / rest
   const viscous = k * rope.dampingTime
   return active/dt * Math.max(0, (k * Math.max(0,length-rest) + (k * active + viscous) * rate) /
     (1 + active * (k * active + viscous) * w))

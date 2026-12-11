@@ -9,12 +9,23 @@ export interface Part {
   position:Triple
   angles:Triple // Euler degrees in Babylon's Y-X-Z convention
 }
+export interface Attachment {part:string;point:Triple}
+export interface Link {
+  id:string
+  kind:'rigid'|'hinge'|'rope'
+  a:Attachment
+  b:Attachment
+  axis:Triple // direction in the local frame of A
+  rest:number
+  diameter:number
+}
 export interface Project {
   version:1
   air:boolean
+  links?:Link[]
   parts:Part[]
 }
-export const blankProject = ():Project => ({version:1,air:true,parts:[]})
+export const blankProject = ():Project => ({version:1,air:true,parts:[],links:[]})
 export const properties = (p:Part) => massProperties(p.shape,p.size,solids[p.material].density)
 export function validatePart(p:Part,others:Part[]) {
   if (!Object.hasOwn(shapes,p.shape) || !Object.hasOwn(solids,p.material)) throw Error('Forma o materiale sconosciuto.')
