@@ -100,3 +100,13 @@ La stima di trasporto comprende 12 s di presa e posa più distanza orizzontale d
 ## S0 · Mondo iniziale
 
 La sandbox usa la griglia M3 di 24 × 24 m. La quota cresce di 0,55 m per metro lungo X fra il pianoro centrale (X ≤ 3 m) e il ripiano a 2 m. Il campionamento è ogni 25 cm. La griglia visiva indica un metro. Ogni passo manuale esegue il medesimo tick Havok del clock a 60 Hz. In costruzione il solver resta fermo.
+
+## S1 · Solidi omogenei e atmosfera
+
+Massa m = ρV e tensore diagonale nel riferimento locale del pezzo. Box e cilindro condividono le formule M1 anche nel laboratorio storico; per la sfera V = 4πr³/3 e I = 2mr²/5. Il disco usa il cilindro pieno con asse Y, diametro e spessore indipendenti. La pietra sandbox usa il valore arrotondato di 2.600 kg/m³; il monolite storico conserva la propria densità. Densità del legno 520 kg/m³, ferro 7.850 kg/m³. Restituzione zero e minimo dei due attriti (legno 0,45, pietra 0,55, ferro 0,50, terreno 0,60). Modulo indicativo della pietra 50 GPa.
+
+Per il ferro generico assumiamo come surrogato un acciaio dolce S235: E = 210 GPa, soglia uniaxiale e flessionale 235 MPa, taglio 235/√3 MPa. La soglia rappresenta l’inizio dello snervamento per un campione sottile; l’eventuale rilascio macroscopico in S2 trascura tutta la fase plastica. Attrito e coefficiente di resistenza aerodinamica sono ipotesi illustrative. [SteelConstruction.info, proprietà dell’acciaio](https://steelconstruction.info/Steel_material_properties)
+
+La spinta di Archimede vale ρVg verso l’alto al centro di volume. Il drag traslazionale agisce al medesimo punto. Per una velocità iniziale v e area A si integra il solo termine quadratico con v finale = v/(1 + ρ C_D A |v| Δt/(2m)). La direzione normale alla proiezione è trasformata nel riferimento del pezzo. Per il box si sommano le proiezioni delle tre facce, per cilindro e disco quelle del fianco e della base, per la sfera A = πr². Coefficienti costanti indicativi: 1,05, 1,10 e 0,47 rispettivamente. In aria ρ = 1,225 kg/m³, nel vuoto ρ = 0. Gravità 9,81 m/s² in entrambi i casi. Vento, portanza, schermatura, momenti aerodinamici, flusso e carichi aerodinamici sulla corda restano fuori dal modello.
+
+Dimensioni ammesse 0,04–6 m, centro entro il dominio di 24 m e quota fra −1 e 60 m. Rapporto globale delle masse fino a 100:1 come nel banco M0. Questo è un limite conservativo di utilizzo; pile arbitrarie e tutte le possibili proporzioni richiedono ulteriori prove. La posa interroga Havok per la compenetrazione con tolleranza 2 mm. Il contatto assistito usa l’estensione della forma lungo la normale selezionata e lascia 1 mm di gioco.

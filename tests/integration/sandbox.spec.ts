@@ -1,0 +1,18 @@
+import { expect,test } from '@playwright/test'
+for(const dt of [1/60,1/120]) test('S1 caduta, atmosfera, terreno e disco a '+1/dt+' Hz',async({page})=>{
+  await page.goto('http://127.0.0.1:4183/tests/integration/sandbox.html?dt='+dt)
+  const out=page.locator('output')
+  await expect(out).toContainText('ramp')
+  const d=JSON.parse((await out.textContent())!)
+  console.log(JSON.stringify(d))
+  expect(Math.abs(d.vacuum.half-(18-9.81*.5**2/2))).toBeLessThan(9.81*.5*dt)
+  expect(d.vacuum.contact[0]).toBeGreaterThan(1.8)
+  expect(Math.abs(d.vacuum.contact[0]-d.vacuum.contact[1])).toBeLessThanOrEqual(dt)
+  expect(d.air.contact[0]-d.air.contact[1]).toBeGreaterThanOrEqual(dt-1e-10)
+  expect(d.vacuum.anchorY-d.vacuum.half).toBeCloseTo(.05,5)
+  expect(d.vacuum.invalid).toBe(true)
+  expect(d.vacuum.gap).toBeCloseTo(.9,3)
+  expect(d.ramp.boxX).toBeLessThan(4.95)
+  expect(d.ramp.discX).toBeLessThan(4.8)
+  expect(d.ramp.omega).toBeGreaterThan(1)
+})

@@ -1,3 +1,4 @@
+import { massProperties } from '../science/solids'
 import { materials } from '../science/materials'
 
 export const site = {
@@ -13,15 +14,9 @@ export type Geometry = { kind: 'stone'; length: number; height: number; width: n
   | { kind: 'wood'; length: number; diameter: number }
 
 export function properties(g: Geometry) {
-  if (g.kind === 'stone') {
-    const { length: a, height: b, width: c } = g
-    const mass = a * b * c * site.materials.stone.density
-    return { mass, inertia: [b*b+c*c, a*a+c*c, a*a+b*b].map(v => mass*v/12) }
-  }
-  const r = g.diameter / 2
-  const mass = Math.PI*r*r*g.length*site.materials.wood.density
-  const transverse = mass*(3*r*r+g.length*g.length)/12
-  return { mass, inertia: [transverse, mass*r*r/2, transverse] }
+  return g.kind === 'stone'
+    ? massProperties('box', [g.length,g.height,g.width], site.materials.stone.density)
+    : massProperties('cylinder', [g.diameter,g.length,g.diameter], site.materials.wood.density)
 }
 
 export interface Piece {
