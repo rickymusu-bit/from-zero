@@ -16,6 +16,7 @@ import type { Part } from './project'
 import { meshFor } from './solid-body'
 import { anchorAt, Measurements, Stopwatch } from './measures'
 import type { Anchor } from './measures'
+import { linkPanel, linkTools } from './links'
 import { panel } from './panel'
 import './sandbox.css'
 
@@ -40,6 +41,9 @@ export function play(runtime:Runtime,canvas:HTMLCanvasElement,ui:HTMLElement) {
   const feedback=(message:string)=>{el('feedback').textContent=message}
   const triple=(prefix:string):Triple=>[0,1,2].map(i=>input(prefix+i).valueAsNumber) as Triple
   const fill=(prefix:string,values:Triple)=>values.forEach((v,i)=>{input(prefix+i).value=String(v)})
+  el('links').innerHTML=linkPanel
+  const rig=linkTools(ui,world,project,feedback,()=>{})
+  const connected=(id:string)=>project.links?.some(l=>l.a.part===id||l.b.part===id)
   const current=()=>project.parts.find(p=>p.id===selected)
   const clearGhost=()=>{ghost?.dispose(); ghost=undefined; placing=false}
   function draft():Part {
@@ -85,6 +89,7 @@ export function play(runtime:Runtime,canvas:HTMLCanvasElement,ui:HTMLElement) {
     select('selection').replaceChildren(new Option('Nuovo pezzo',''),...project.parts.map((p,i)=>
       new Option(`${i+1} · ${shapes[p.shape]} · ${solids[p.material].label}`,p.id)))
     select('selection').value=selected
+    rig.list();rig.draw()
   }
   function controls() {
     el('mode').textContent=editing?'Costruzione':clock.running?'Simulazione':'Pausa'
@@ -92,9 +97,11 @@ export function play(runtime:Runtime,canvas:HTMLCanvasElement,ui:HTMLElement) {
     el('step').disabled=clock.running
     el<HTMLFieldSetElement>('editor').disabled=!editing
     select('air').disabled=!editing
+    rig.mode(editing)
     select('air').value=project.air?'air':'vacuum'
   }
   function readings() {
+    rig.draw()
     measures.update(world)
     const box=el('readings')
     if(box.childElementCount!==measures.items.length) {
@@ -135,7 +142,7 @@ export function play(runtime:Runtime,canvas:HTMLCanvasElement,ui:HTMLElement) {
   })
   for(const tab of ui.querySelectorAll<HTMLButtonElement>('[data-tab]')) tab.onclick=()=>{
     for(const section of ui.querySelectorAll('aside > section')) (section as HTMLElement).hidden=section.id!==tab.dataset.tab
-    measuring=false;anchors=[];clearGhost();feedback('')
+    rig.cancel();measuring=false;anchors=[];clearGhost();feedback('')
   }
   select('selection').onchange=()=>choose(select('selection').value)
   select('air').onchange=()=>{project.air=world.air=select('air').value==='air'}
@@ -147,6 +154,7 @@ export function play(runtime:Runtime,canvas:HTMLCanvasElement,ui:HTMLElement) {
   action('preview',preview)
   action('put',()=>{
     const p=draft()
+    if(connected(selected)) throw Error('Scollega il pezzo prima di modificarlo.')
     if(!selected) p.id=crypto.randomUUID()
     world.put(p)
     const i=project.parts.findIndex(other=>other.id===p.id)
@@ -155,6 +163,7 @@ export function play(runtime:Runtime,canvas:HTMLCanvasElement,ui:HTMLElement) {
   })
   action('duplicate',()=>{const p=current()!;choose('');fill('pos',[p.position[0]+p.size[0]+.01,p.position[1],p.position[2]]);preview()})
   action('delete',()=>{
+    if(connected(selected)) throw Error('Scollega il pezzo prima di eliminarlo.')
     world.remove(selected);project.parts.splice(project.parts.findIndex(p=>p.id===selected),1)
     list();choose('');readings();feedback('Pezzo eliminato.')
   })
@@ -162,6 +171,7 @@ export function play(runtime:Runtime,canvas:HTMLCanvasElement,ui:HTMLElement) {
     const hit=info.pickInfo,point=hit?.pickedPoint
     if(!point) return
     const id=hit.pickedMesh?.metadata?.part as string|undefined
+    if(rig.pick(anchorAt(world,point,id)))return
     if(measuring) {addAnchor(anchorAt(world,point,id));return}
     if(placing && ghost && editing) {
       const normal=hit.getNormal(true)??Vector3.Up()
@@ -173,7 +183,7 @@ export function play(runtime:Runtime,canvas:HTMLCanvasElement,ui:HTMLElement) {
       const center=point.add(normal.scale(extent+.001))
       fill('pos',center.asArray() as Triple)
       try {preview()} catch(e){feedback((e as Error).message)}
-    } else if(id) choose(id)
+    } else if(id) choose(project.parts.some(p=>p.id===id)?id:id.split('~')[0])
   },PointerEventTypes.POINTERTAP)
   const tick=()=>{world.step(STEP);watch.tick(STEP)}
   const start=()=>{editing=false;clearGhost()}

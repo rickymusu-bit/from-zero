@@ -66,3 +66,18 @@ test('metro agganciato alla superficie segue la caduta e segnala la cancellazion
   await press('#reset');await press('[data-tab="objects"]');await press('#delete');await press('[data-tab="measure"]')
   await expect(page.locator('#readings output')).toHaveText('Ancoraggio rimosso')
 })
+
+test('S2 unione tra superfici scelte e scollegamento esplicito',async({page},info)=>{
+  await page.goto('http://127.0.0.1:4184/from-zero/')
+  const press=async(id:string)=>{const b=page.locator(id);if(info.project.name==='touch') await b.tap();else await b.click()}
+  await press('#put');await press('#duplicate');await page.locator('#pos0').fill('1');await press('#put')
+  await press('[data-tab="links"]')
+  await page.locator('#bodyA').selectOption({index:0});await page.locator('#bodyB').selectOption({index:1})
+  await page.locator('#anchorA0').fill('.5');await page.locator('#anchorB0').fill('-.5')
+  await press('#join');await expect(page.locator('#linkList')).toContainText('Unione rigida')
+  await press('#step');await expect(page.getByRole('button',{name:'Scollega'})).toBeDisabled()
+  await press('#reset');await press('[data-tab="objects"]');await press('#delete')
+  await expect(page.locator('#feedback')).toContainText('Scollega')
+  await press('[data-tab="links"]');await press('#linkList button')
+  await expect(page.locator('#linkList')).toBeEmpty()
+})

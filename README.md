@@ -4,6 +4,8 @@ Prototipo 3D a scala metrica. Il branch `prototype/physics-sandbox` segue il [pi
 
 In **Solidi** scegli forma e materiale, indica le dimensioni in metri, il centro e gli angoli. **Anteprima** mostra la sagoma: puoi accostarla a una superficie con un tocco oppure regolare i campi prima di **Posa**. Seleziona un pezzo dalla vista o dall’elenco per modificarlo, duplicarlo o eliminarlo. **Misure** contiene metro e cronometro; puoi scegliere punti sulla superficie oppure inserire coordinate mondiali. Il pannello **Strumenti** si richiude per liberare la vista sul telefono.
 
+In **Giunti** scegli i due pezzi e indica gli attacchi con un tocco oppure con coordinate locali in metri. Per un’unione rigida o una cerniera accosta prima le superfici. Per un disco l’asse del cilindro è Y locale. Per la corda puoi variare lasco e diametro. Dopo **Simula**, il pannello riporta trazione e utilizzo delle sezioni interne.
+
 Le regressioni sono disponibili aggiungendo `?laboratorio=casa`, `?laboratorio=monolite` o `?diagnostica=1` all’URL locale. [Inventario del riuso](docs/sandbox-audit.md) · [Anteprima storica C1](https://rickymusu-bit.github.io/from-zero/milestones/c1/)
 
 ## Avvio
