@@ -1,11 +1,11 @@
-# From Zero
+# From Zero · Sandbox fisica
 
-Segui il [piano operativo](docs/prototype-plan.md) in ordine di milestone. Mantieni piccoli i commit, verifica ogni gate in browser e registra prove, risultati negativi e limiti in docs/milestones.md. Il livello attivo è la casa comune. Le preview C1 e successive hanno un catalogo orientato a strumenti e materiali. Le prove M0–M4 restano il laboratorio di regressione.
+Sul branch `prototype/physics-sandbox` seguire [il piano della sandbox](docs/physics-sandbox-plan.md) in ordine S0–S4. Il giocatore costruisce liberamente. Casa, monolite, lavoratori e scorte appartengono alle regressioni storiche. Conservare piani, sorgenti e verifiche precedenti.
 
-Usa Node 24, npm ci, TypeScript strict e il lockfile. Esegui typecheck, lint, test, build, test:physics e test:e2e. Conserva build e WASM statici. Sul branch `codex/monolite-m0-m1` il proprietario ha autorizzato la preview su GitHub Pages di ogni milestone validata. Alla chiusura del gate crea e invia un commit su `gh-pages` con la build della revisione validata. Verifica il deploy e il collegamento pubblico seguendo la procedura del README.
+Usare Node 24, npm ci, TypeScript strict e il lockfile. Eseguire typecheck, lint, test, build, test:physics e test:e2e per ogni gate. Conservare build e WASM statici. Usare commit piccoli e registrare prove, risultati negativi e limiti in docs/milestones.md. Pubblicare le revisioni validate in cartelle dedicate su gh-pages, preservando la homepage e le altre anteprime. Verificare il deploy pubblico.
 
-Il cantiere è un unico mondo. Identificatori stabili, geometrie e materiali descrivono gli oggetti. Separa dati SI, adapter Havok, comandi e interfaccia. Ogni forza ha una sorgente fisica. Misura il tempo in passi del solver, rispetta pausa e visibilità della scheda e libera le risorse al reset. Le connessioni usano punti locali liberamente scelti. Misura le reazioni dei giunti dopo il solver e conserva metri, masse e velocità quando un collegamento cede. Ripeti i benchmark M2 a 60 e 120 Hz dopo una modifica dei materiali o del motore.
+Un solo mondo a scala metrica. Separare dati SI, modello di progetto, adapter Havok, comandi e interfaccia. Ogni forza ha una sorgente fisica. Misurare il tempo in passi del solver, rispettare pausa e visibilità della scheda e liberare le risorse al reset. Usare identificatori stabili e attacchi in coordinate locali. Misurare le reazioni dopo il solver e conservare massa, pose e velocità al cedimento interno. Ripetere i benchmark a 60 e 120 Hz dopo modifiche ai materiali o al motore.
 
-Per il terreno conserva la massa delle colonne e dei carichi dei lavoratori. Aggiorna mesh e collider dalle stesse quote fra passi del solver, inclusi i vertici condivisi. Ripeti i banchi M3 sui due passi temporali dopo modifiche alla portanza o alla geometria.
+Conservare la massa del terreno e del deposito virtuale. Aggiornare mesh e collider dalle stesse quote fra passi del solver, inclusi i vertici condivisi. Ripetere i banchi M3 sui due passi temporali dopo modifiche alla portanza o alla geometria.
 
-Usa l’italiano nell’interfaccia. Rendi i comandi accessibili su touch. Mantieni fixture, strumenti di laboratorio e criteri di verifica indipendenti dalle configurazioni del giocatore.
+Usare l’italiano nell’interfaccia. Rendere i comandi accessibili su touch. Mantenere fixture e criteri di verifica indipendenti dalle configurazioni del giocatore.
