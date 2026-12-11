@@ -1,6 +1,7 @@
 import '@babylonjs/core/Culling/ray'
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial'
 import '@babylonjs/core/Rendering/outlineRenderer'
+import { Matrix,Quaternion,Vector3 } from '@babylonjs/core/Maths/math.vector'
 import { Color3, Color4 } from '@babylonjs/core/Maths/math.color'
 import { PointerEventTypes } from '@babylonjs/core/Events/pointerEvents'
 import type { PickingInfo } from '@babylonjs/core/Collisions/pickingInfo'
@@ -27,8 +28,10 @@ import { decodeProject } from './persistence'
 import { tuple } from './structure'
 import { timberFinish } from './timber'
 import { objectGestures } from './direct'
+import { transformGestures } from './transform-gesture'
+import type { TransformMode } from './transform-gesture'
 import { contextPanel,pieceEditor } from './context-editor'
-import { seated,joinAt } from './surface-snap'
+import { seated,joinAt,lowestOffset } from './surface-snap'
 import { panel } from './panel'
 import './sandbox.css'
 
@@ -81,7 +84,37 @@ export function play(runtime:Runtime,canvas:HTMLCanvasElement,ui:HTMLElement) {
   const rig=linkTools(ui,world,project,feedback,files.record)
   const connected=(id:string)=>project.links?.some(l=>l.a.part===id||l.b.part===id)
   const current=()=>project.parts.find(p=>p.id===selected)
-  const context=pieceEditor(ui,scene,world,current,save,problem)
+  let manualLock=false,cameraLocked=false,reopenInspector=false,transforming=false
+  const inspector=ui.querySelector('aside')!
+  function showInspector(open:boolean){
+    inspector.hidden=!open;el('tools').setAttribute('aria-expanded',String(open))
+    el('viewFeedback').hidden=true
+  }
+  const context=pieceEditor(ui,scene,world,current,()=>{
+    transforms.cancel();gestures.cancel()
+    const active=!!context.transform()
+    if(active&&!transforming&&!inspector.hidden&&matchMedia('(max-width:680px)').matches){
+      showInspector(false);reopenInspector=true
+    }else if(!active&&reopenInspector){
+      showInspector(true);reopenInspector=false
+    }
+    transforming=active;syncCamera()
+  })
+  function syncCamera(){
+    const locked=manualLock||!!context.transform()
+    if(locked!==cameraLocked){
+      const camera=view.camera
+      camera.inertialAlphaOffset=camera.inertialBetaOffset=camera.inertialRadiusOffset=0
+      camera.inertialPanningX=camera.inertialPanningY=0
+      if(locked)camera.detachControl()
+      else camera.attachControl(canvas,true)
+      cameraLocked=locked
+    }
+    el('viewLock').setAttribute('aria-pressed',String(locked))
+    const label=locked?'Sblocca vista':'Blocca vista'
+    el('viewLock').querySelector('span')!.textContent=label
+    el('viewLock').setAttribute('aria-label',label);el('viewLock').title=label
+  }
   const clearGhost=()=>{
     gizmos.attach(undefined,'none',0);ghost?.dispose();ghost=undefined;placing=false
     if(concealed){concealed.isVisible=true;concealed=undefined}
@@ -98,7 +131,7 @@ export function play(runtime:Runtime,canvas:HTMLCanvasElement,ui:HTMLElement) {
     return {id:selected||'anteprima',shape,material:select('material').value as Part['material'],size,position:triple('pos'),angles}
   }
   function preview() {
-    clearGhost()
+    context.show();clearGhost()
     const p=draft()
     validatePart(p,project.parts)
     ghost=meshFor(scene,p)
@@ -107,7 +140,7 @@ export function play(runtime:Runtime,canvas:HTMLCanvasElement,ui:HTMLElement) {
     concealed=world.parts.get(selected)?.mesh
     if(concealed)concealed.isVisible=false
     gizmos.attach(ghost,select('gizmo').value,Number(select('snap').value))
-    placing=true
+    placing=true;context.setVisible(false)
     feedback('Tocca una superficie per confermare la posa.')
   }
   function fields() {
@@ -118,9 +151,10 @@ export function play(runtime:Runtime,canvas:HTMLCanvasElement,ui:HTMLElement) {
     })
     el('mass').textContent=Number.isFinite(properties(p).mass)?properties(p).mass.toLocaleString('it-IT',{maximumFractionDigits:3})+' kg':'Dimensioni incomplete'
   }
-  function choose(id:string) {
+  function choose(id:string,preserveTool=false) {
+    transforms.cancel();gestures.cancel()
     if(highlighted){highlighted.renderOutline=false;highlighted=undefined}
-    selected=id;dirty=false;context.show()
+    selected=id;dirty=false;if(!preserveTool)context.show()
     select('selection').value=id
     clearGhost()
     const p=current()
@@ -193,15 +227,18 @@ export function play(runtime:Runtime,canvas:HTMLCanvasElement,ui:HTMLElement) {
   })
   action('watchToggle',()=>{watch.running=!watch.running;readings()})
   action('watchReset',()=>{watch.reset();readings()})
-  action('home',home)
+  action('viewLock',()=>{
+    manualLock=!cameraLocked
+    if(context.transform())context.show()
+    syncCamera()
+  })
+  action('home',()=>{transforms.cancel();home()})
   action('focus',()=>{
     const s=world.bind({part:selected,point:[0,0,0]})
     if(s)view.camera.setTarget(s.solid.mesh.position.clone())
   })
   action('tools',()=>{
-    const aside=ui.querySelector('aside')!
-    aside.hidden=!aside.hidden;el('viewFeedback').hidden=true
-    el('tools').setAttribute('aria-expanded',String(!aside.hidden))
+    reopenInspector=false;showInspector(Boolean(inspector.hidden))
   })
   for(const tab of ui.querySelectorAll<HTMLButtonElement>('[data-tab]')) tab.onclick=()=>{
     activeTab=tab.dataset.tab!;context.setVisible(editing&&activeTab==='objects')
@@ -219,26 +256,55 @@ export function play(runtime:Runtime,canvas:HTMLCanvasElement,ui:HTMLElement) {
     if(placing||e.target===select('gizmo')) { try {preview()} catch(e){feedback((e as Error).message)} }
   }
   action('preview',preview)
-  function save(p:Part) {
+  function save(p:Part,preserveTool=false) {
     if(connected(p.id)) throw Error('Scollega il pezzo prima di modificarlo.')
     if(p.id==='anteprima')p.id=crypto.randomUUID()
     world.put(p)
     const i=project.parts.findIndex(other=>other.id===p.id)
     if(i<0) project.parts.push(p); else project.parts[i]=p
-    list();choose(p.id);files.record();readings();feedback('Pezzo confermato.')
+    list();choose(p.id,preserveTool);files.record();readings();feedback('Pezzo confermato.')
   }
-  action('put',()=>save(draft()))
+  function applyDraft(){
+    const next=draft(),old=current()
+    const sameCenter=old&&next.position.every((v,i)=>v===old.position[i])
+    const reshaped=old&&next.size.some((v,i)=>v!==old.size[i]||next.angles[i]!==old.angles[i])
+    save(sameCenter&&reshaped&&world.onGround(old)?world.seatOnGround(next,next.position[0],next.position[2]):next)
+  }
+  action('put',applyDraft)
   function newPiece(){
     choose('');fill('size',select('shape').value==='disc'?[1,.12,1]:[1,1,1])
     fill('pos',[0,.5,0]);fill('rot',[0,0,0]);fields();feedback('Tocca il terreno per posare il nuovo pezzo.')
   }
   action('newPiece',newPiece)
   action('duplicate',()=>{const p=current()!;choose('');fill('pos',[p.position[0]+p.size[0]+.01,p.position[1],p.position[2]]);preview()})
-  action('delete',()=>{
+  action('copyPiece',()=>{
+    const source=current()
+    if(!source)return
+    transforms.cancel()
+    const mesh=world.parts.get(source.id)!.mesh
+    mesh.computeWorldMatrix(true)
+    const extent=mesh.getBoundingInfo().boundingBox.extendSizeWorld
+    const copy={...structuredClone(source),id:crypto.randomUUID()}
+    const grounded=world.onGround(source)
+    let failure:unknown
+    for(const [axis,offset] of [[0,2*extent.x+.02],[0,-2*extent.x-.02],[2,2*extent.z+.02],[2,-2*extent.z-.02],[1,2*extent.y+.02]]){
+      const position=[...source.position] as Triple;position[axis]+=offset
+      try{
+        const p={...copy,position}
+        save(grounded&&axis!==1?world.seatOnGround(p,position[0],position[2]):p)
+        feedback('Copia selezionata.');return
+      }catch(e){failure=e}
+    }
+    throw failure
+  })
+  function deleteSelected(){
+    if(!current())return
+    transforms.cancel()
     if(connected(selected)) throw Error('Scollega il pezzo prima di eliminarlo.')
     world.remove(selected);project.parts.splice(project.parts.findIndex(p=>p.id===selected),1)
     list();choose('');files.record();readings();feedback('Pezzo eliminato.')
-  })
+  }
+  action('delete',deleteSelected);action('removePiece',deleteSelected)
   function objectTap(hit:PickingInfo|null) {
     const point=hit?.pickedPoint
     if(!hit||!point){if(!context.link())choose('');return}
@@ -275,8 +341,63 @@ export function play(runtime:Runtime,canvas:HTMLCanvasElement,ui:HTMLElement) {
     if(measuring){addAnchor(anchor);return}
     if(!editing&&activeTab==='objects'&&anchor.part){choose(anchor.part);elevation()}
   },PointerEventTypes.POINTERTAP)
+  let grounded:boolean|undefined
+  function displayTransform(original:Part,p:Part){
+    const mesh=world.parts.get(original.id)?.mesh
+    if(!mesh)return
+    mesh.position.copyFromFloats(...p.position)
+    mesh.rotationQuaternion=Quaternion.FromEulerVector(Vector3.FromArray(p.angles).scale(Math.PI/180))
+    mesh.scaling.set(p.size[0]/original.size[0],p.size[1]/original.size[1],p.size[2]/original.size[2])
+    mesh.computeWorldMatrix(true)
+    fill('size',p.size);fill('rot',p.angles);fill('pos',p.position);fields()
+  }
+  function restoreTransform(original:Part){
+    grounded=undefined
+    if(selected===original.id)displayTransform(original,original)
+  }
+  function posed(original:Part,next:Part,mode:TransformMode,final:boolean){
+    grounded??=world.onGround(original)
+    if(mode==='move'){
+      const [x,y,z]=next.position
+      const floor=world.grid.surface(x,z)-lowestOffset(next)+.001
+      const follow=grounded&&Math.abs(y-original.position[1])<.00001
+      if(final&&(follow||y<=floor+.001))return world.seatOnGround(next,x,z)
+      return {...next,position:[x,follow?floor:Math.max(y,floor),z] as Triple}
+    }
+    if(!grounded)return next
+    if(final)return world.seatOnGround(next,next.position[0],next.position[2])
+    const position=[...next.position] as Triple
+    position[1]+=lowestOffset(original)-lowestOffset(next)
+    return {...next,position}
+  }
+  const transforms=transformGestures(canvas,el('sizeFrame'),view.camera,{
+    tool:()=>editing&&activeTab==='objects'&&!placing?context.transform():undefined,current,
+    preview(original,next,mode){
+      if(connected(original.id))return
+      try{
+        const candidate=posed(original,next,mode,false)
+        validatePart(candidate,project.parts)
+        displayTransform(original,candidate)
+      }catch(e){problem((e as Error).message)}
+    },
+    finish(original,next,mode){
+      try{
+        displayTransform(original,original)
+        save(posed(original,next,mode,true),true)
+      }catch(e){
+        choose(original.id,true);problem((e as Error).message)
+      }finally{grounded=undefined}
+    },
+    restore:restoreTransform,
+    tap(point){
+      const rect=canvas.getBoundingClientRect()
+      const ray=scene.createPickingRay(point.x-rect.left,point.y-rect.top,Matrix.Identity(),view.camera)
+      const id=scene.pickWithRay(ray)?.pickedMesh?.metadata?.part
+      if(id&&id!==selected)choose(id)
+    },
+  })
   let startFloor:number|undefined
-  const gestures=objectGestures(scene,canvas,()=>editing&&activeTab==='objects'&&!placing,()=>!context.link(),objectTap,
+  const gestures=objectGestures(scene,canvas,()=>editing&&activeTab==='objects'&&!placing&&!context.transform(),()=>!context.link(),objectTap,
     id=>{
       const p=project.parts.find(piece=>piece.id===id)
       if(!p)return
@@ -307,15 +428,15 @@ export function play(runtime:Runtime,canvas:HTMLCanvasElement,ui:HTMLElement) {
   const tick=()=>{loads.apply(clock.dt);world.step(clock.dt);watch.tick(clock.dt)}
   const start=()=>{
     if(editing){
-      context.flush()
-      if(placing||dirty)save(draft())
+      transforms.cancel();gestures.cancel()
+      if(placing||dirty)applyDraft()
     }
     editing=false;clearGhost()
   }
   action('run',()=>{start();clock.running=!clock.running;controls()})
   action('step',()=>{start();clock.step(tick);controls();readings()})
   function install(next:Project) {
-    world.restore(next)
+    transforms.cancel();gestures.cancel();world.restore(next)
     // Keep the object referenced by the tools, including removal of absent optional fields.
     project.parts=next.parts;project.air=next.air;project.ground=next.ground
     project.links=next.links??[];project.hz=next.hz
@@ -345,5 +466,5 @@ export function play(runtime:Runtime,canvas:HTMLCanvasElement,ui:HTMLElement) {
   ui.querySelector('[data-tab="objects"]')?.setAttribute('aria-pressed','true')
   list();choose('');controls();readings()
   runtime.run(elapsed=>{clock.advance(elapsed,1,tick);if(clock.running) readings();else if(editing)context.position()})
-  return ()=>{gestures();scene.onPointerObservable.remove(pick);clearGhost();gizmos.dispose();world.dispose();ui.replaceChildren();runtime.dispose()}
+  return ()=>{transforms.dispose();gestures.dispose();scene.onPointerObservable.remove(pick);clearGhost();gizmos.dispose();world.dispose();ui.replaceChildren();runtime.dispose()}
 }

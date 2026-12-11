@@ -70,6 +70,6 @@ export function joinAt(world:SandboxWorld,project:Project,source:Part,target:str
   }
 }
 
-export function keepFooting(world:SandboxWorld,old:Part,next:Part):Part {
-  return world.onGround(old)?world.seatOnGround(next,next.position[0],next.position[2]):next
+export function lowestOffset(p:Part) {
+  return support(p,Vector3.Down()).applyRotationQuaternion(rotation(p)).y
 }

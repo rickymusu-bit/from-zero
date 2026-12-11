@@ -35,7 +35,6 @@
 .sandbox .context-actions [aria-pressed=true] {background:#f1d196;color:#21352b}
 .sandbox #pieceForm {max-width:270px;padding:4px 5px}
 .sandbox #pieceHint {display:block;max-width:240px;padding:3px 0}
-.sandbox #pieceApply {width:100%}
 .sandbox #viewFeedback {position:absolute;left:50%;top:76px;transform:translateX(-50%);padding:5px 10px;background:#20372ff5;color:white;border-radius:5px;max-width:80vw;text-align:center;pointer-events:none}
 @media(max-width:680px){.sandbox .header-tools {gap:3px}.sandbox .atmosphere {font-size:9px}.sandbox #pieceTools {padding:3px}.sandbox header {padding:6px}}
 .sandbox #editor>.pair label:first-child {flex:.8}
@@ -45,4 +44,28 @@
   .sandbox nav {flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin}
   .sandbox nav button {flex:0 0 auto;padding-inline:10px}
   .sandbox aside {bottom:116px}
+}
+.sandbox #viewLock,.sandbox #home {display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:44px}
+.sandbox .header-tools svg {width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8}
+.sandbox #viewLock[aria-pressed=false] .lock-closed,.sandbox #viewLock[aria-pressed=true] .lock-open {display:none}
+.sandbox #viewLock[aria-pressed=true] {border-color:#e4bd80;color:#ffe1a9}
+.sandbox #pieceTools {z-index:1}
+.sandbox #pieceForm {max-width:100%;width:300px}
+.sandbox #gestureAxes {display:flex;gap:4px;margin:3px 0}
+.sandbox #gestureAxes button {min-width:44px;flex:auto;padding:3px 8px}
+.sandbox #gestureAxes [aria-pressed=true] {background:#f1d196;color:#21352b}
+.sandbox #removePiece {color:#ffd2c6}
+.sandbox #sizeFrame {position:absolute;pointer-events:none;border:1px dashed #fff4d2}
+.sandbox [data-corner] {position:absolute;top:0;left:0;pointer-events:auto;touch-action:none;width:38px;height:38px;transform:translate(-50%,-50%);cursor:nwse-resize}
+.sandbox [data-corner]::after {content:"";position:absolute;inset:13px;border:2px solid #fff3d4;border-radius:4px;background:#94632e;box-shadow:0 1px 3px #162620}
+.sandbox [data-corner="1"],.sandbox [data-corner="3"] {left:100%}
+.sandbox [data-corner="2"],.sandbox [data-corner="3"] {top:100%}
+.sandbox [data-corner="1"],.sandbox [data-corner="2"] {cursor:nesw-resize}
+@media(max-width:680px){
+  .sandbox #viewLock span,.sandbox #home span {display:none}
+  .sandbox .header-tools {flex-wrap:wrap;justify-content:flex-end}
+  .sandbox #pieceHint {max-width:none}
+  .sandbox .context-actions {display:grid;grid-template-columns:repeat(3,1fr)}
+  .sandbox #pieceForm {width:248px}
+  .sandbox #pieceTools {min-width:232px}
 }

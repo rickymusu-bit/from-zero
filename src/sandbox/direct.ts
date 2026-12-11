@@ -64,7 +64,13 @@ export function objectGestures(scene:Scene,canvas:HTMLCanvasElement,enabled:()=>
   canvas.addEventListener('pointerup',end,true)
   canvas.addEventListener('pointercancel',abort,true)
   canvas.addEventListener('lostpointercapture',abort,true)
-  return ()=>{canvas.removeEventListener('pointerdown',down,true);canvas.removeEventListener('pointermove',update,true)
+  function interrupt(){
+    const active=drag;drag=undefined;press=undefined
+    if(!active)return
+    if(canvas.hasPointerCapture(active.pointer))canvas.releasePointerCapture(active.pointer)
+    if(active.moved)cancel()
+  }
+  return {cancel:interrupt,dispose(){interrupt();canvas.removeEventListener('pointerdown',down,true);canvas.removeEventListener('pointermove',update,true)
     canvas.removeEventListener('pointerup',end,true);canvas.removeEventListener('pointercancel',abort,true)
-    canvas.removeEventListener('lostpointercapture',abort,true)}
+    canvas.removeEventListener('lostpointercapture',abort,true)}}
 }

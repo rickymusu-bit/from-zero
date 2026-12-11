@@ -1,101 +1,91 @@
-import { Matrix,Quaternion,Vector3 } from '@babylonjs/core/Maths/math.vector'
+import { Matrix, Vector3 } from '@babylonjs/core/Maths/math.vector'
 import type { Scene } from '@babylonjs/core/scene'
-import type { Part,Link } from './project'
-import { keepFooting } from './surface-snap'
-import { axisFields } from './panel'
-import { tuple } from './structure'
+import type { Link,Part } from './project'
 import type { SandboxWorld } from './world'
+import type { TransformTool } from './transform-gesture'
 import type { Triple } from '../science/solids'
 
-const names={size:'Dimensioni',move:'Sposta',turn:'Ruota',link:'Collega'}
+const names={move:'Sposta',turn:'Ruota',size:'Dimensioni',link:'Collega'}
 type Tool=keyof typeof names
-export const contextPanel=`<section id="pieceTools" hidden aria-label="Modifica pezzo selezionato">
-  <div class="context-actions">${Object.entries(names).map(([id,name])=>`<button data-piece="${id}" aria-pressed="false">${name}</button>`).join('')}</div>
+export const contextPanel=`<div id="sizeFrame" hidden aria-label="Maniglie di ridimensionamento">
+  ${['alto a sinistra','alto a destra','basso a sinistra','basso a destra'].map((name,i)=>
+    `<span data-corner="${i}" title="Ridimensiona da ${name}"></span>`).join('')}</div>
+  <section id="pieceTools" hidden aria-label="Modifica pezzo selezionato">
+  <div class="context-actions">${Object.entries(names).map(([id,name])=>`<button data-piece="${id}" aria-pressed="false">${name}</button>`).join('')}
+    <button id="copyPiece">Duplica</button><button id="removePiece">Elimina</button></div>
   <div id="pieceForm" hidden>
-    <div id="pieceSizes" class="axes">${axisFields('pieceSize',[1,1,1])}</div>
+    <div id="gestureAxes" role="group" aria-label="Direzione del gesto"></div>
     <label id="pieceType">Collegamento<select id="pieceKind"><option value="rigid">Unione rigida</option><option value="hinge">Cerniera</option><option value="rope">Corda</option></select></label>
-    <div class="pair"><label id="pieceAxisLabel">Asse<select id="pieceAxis"><option>X</option><option>Y</option><option>Z</option></select></label>
-    <label id="pieceValueLabel"><span></span><input id="pieceValue" type="number" step="any"></label></div>
-    <small id="pieceHint" hidden></small><button id="pieceApply" class="play">Conferma</button>
+    <label id="pieceAxisLabel">Asse locale<select id="pieceAxis"><option>X</option><option selected>Y</option><option>Z</option></select></label>
+    <small id="pieceHint"></small>
   </div></section>`
 
 export function pieceEditor(ui:HTMLElement,scene:Scene,world:SandboxWorld,current:()=>Part|undefined,
-  save:(p:Part)=>void, message:(text:string)=>void) {
+  changed:()=>void) {
   const byId=<T extends HTMLElement=HTMLElement>(id:string)=>ui.querySelector<T>('#'+id)!
-  const box=byId('pieceTools'), form=byId('pieceForm'), apply=byId<HTMLButtonElement>('pieceApply')
-  const kind=byId<HTMLSelectElement>('pieceKind'),axis=byId<HTMLSelectElement>('pieceAxis')
-  const value=byId<HTMLInputElement>('pieceValue'),labels=Array.from(byId('pieceSizes').children) as HTMLLabelElement[]
-  let tool:Tool|undefined,dirty=false,visible=false
-  const index=()=>axis.selectedIndex
-  const axisVector=()=>{const v:Triple=[0,0,0];v[index()]=1;return v}
-  function details(){
-    byId('pieceAxisLabel').hidden=tool==='size'||tool==='link'&&kind.value!=='hinge'
-    byId('pieceHint').textContent=kind.value==='rope'?'Tocca il secondo pezzo per legare le due superfici rivolte una verso l’altra.':'Tocca una faccia del secondo pezzo per accostare e collegare il primo.'
+  const box=byId('pieceTools'),form=byId('pieceForm'),axes=byId('gestureAxes'),frame=byId('sizeFrame')
+  const kind=byId<HTMLSelectElement>('pieceKind'),jointAxis=byId<HTMLSelectElement>('pieceAxis')
+  let tool:Tool|undefined,axis:number|null=null,visible=false
+  const transform=():TransformTool|undefined=>tool&&tool!=='link'?{mode:tool,axis}:undefined
+  function instructions(){
+    byId('pieceAxisLabel').hidden=tool!=='link'||kind.value!=='hinge'
+    let hint=''
+    if(tool==='link')hint=kind.value==='rope'?'Tocca il secondo pezzo per legare le superfici.':'Tocca una faccia del secondo pezzo per accostare e collegare il primo.'
+    else if(axis!==null)hint='Trascina a destra o in alto per aumentare, nel verso opposto per ridurre.'
+    else if(tool==='size')hint='Pizzica con due dita o trascina un angolo. Scegli un asse per una sola dimensione.'
+    else if(tool==='turn')hint='Trascina per ruotare. Torci due dita per girare rispetto alla vista.'
+    else if(tool==='move')hint='Trascina per spostare e sollevare. Scorri con due dita per la profondità.'
+    byId('pieceHint').textContent=hint
+    for(const b of axes.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.value===String(axis)))
   }
   function show(next?:Tool){
-    tool=next;dirty=false
-    form.hidden=!tool
+    tool=next;axis=null;changed();form.hidden=!tool;frame.hidden=tool!=='size'
     for(const b of box.querySelectorAll<HTMLButtonElement>('[data-piece]'))b.setAttribute('aria-pressed',String(b.dataset.piece===tool))
+    byId('pieceType').hidden=tool!=='link';axes.hidden=!transform()
     const part=current()
     if(!tool||!part)return
-    byId('pieceSizes').hidden=tool!=='size';byId('pieceType').hidden=byId('pieceHint').hidden=tool!=='link'
-    byId('pieceValueLabel').hidden=tool!=='move'&&tool!=='turn'
-    apply.hidden=tool==='link'
-    axis.selectedIndex=tool==='link'?1:0
-    byId('pieceValueLabel').firstElementChild!.textContent=tool==='move'?'Distanza · m':'Angolo · °'
-    value.value=tool==='turn'?'15':'0.25'
-    const captions=part.shape==='box'?['X · m','Y · m','Z · m']:['Diametro · m',part.shape==='disc'?'Spessore · m':'Altezza · m','']
-    labels.forEach((label,i)=>{
-      label.firstChild!.textContent=captions[i]
-      label.hidden=part.shape!=='box'&&(i===2||i===1&&part.shape==='sphere')
-      label.querySelector('input')!.value=String(part.size[i])
-    })
-    details()
+    const labels=tool==='size'&&part.shape!=='box'?(part.shape==='sphere'?[]:['Diametro',part.shape==='disc'?'Spessore':'Altezza']):['X','Y','Z']
+    axes.replaceChildren(...[tool==='size'?'Uniforme':'Libero',...labels].map((name,i)=>{
+      const b=document.createElement('button');b.textContent=name;b.value=String(i?i-1:null)
+      b.onclick=()=>{axis=i?i-1:null;changed();instructions()}
+      return b
+    }))
+    instructions();position()
   }
-  function commit() {
-    const p=current()
-    if(!p||!tool||tool==='link')return
-    const next=structuredClone(p)
-    if(tool==='size'){
-      next.size=labels.map(l=>l.querySelector('input')!.valueAsNumber) as Triple
-      if(p.shape!=='box')next.size[2]=next.size[0]
-      if(p.shape==='sphere')next.size[1]=next.size[0]
-    }else if(tool==='move'){
-      next.position[index()]+=value.valueAsNumber
-    }else{
-      const increment=Quaternion.RotationAxis(Vector3.FromArray(axisVector()),value.valueAsNumber*Math.PI/180)
-      const rotation=Quaternion.FromEulerVector(Vector3.FromArray(p.angles).scale(Math.PI/180))
-      next.angles=tuple(increment.multiply(rotation).toEulerAngles().scale(180/Math.PI))
-    }
-    save(tool==='move'?next:keepFooting(world,p,next))
-    show()
-  }
-  form.oninput=()=>{dirty=true}
-  kind.onchange=details
+  kind.onchange=instructions
   for(const b of box.querySelectorAll<HTMLButtonElement>('[data-piece]'))b.onclick=()=>{
     const choice=b.dataset.piece as Tool
     show(tool===choice?undefined:choice)
   }
-  apply.onclick=()=>{try{commit()}catch(e){message((e as Error).message)}}
-  // Keep the controls next to the object and within the portion of the view
-  // left free by the inspector, including when a phone keyboard is visible.
   function position(){
-    const part=current()
-    box.hidden=!visible||!part
-    if(box.hidden||!part)return
+    const part=current(),mesh=part&&world.parts.get(part.id)?.mesh
+    box.hidden=!visible||!mesh;frame.hidden=box.hidden||tool!=='size'
+    if(box.hidden||!mesh)return
     const camera=scene.activeCamera!,engine=scene.getEngine(),rect=ui.getBoundingClientRect()
-    const projected=Vector3.Project(world.parts.get(part.id)?.mesh.position??Vector3.FromArray(part.position),Matrix.Identity(),scene.getTransformMatrix(),
-      camera.viewport.toGlobal(engine.getRenderWidth(),engine.getRenderHeight()))
-    if(projected.z<0||projected.z>1){box.hidden=true;return}
-    const x=projected.x*rect.width/engine.getRenderWidth(),y=projected.y*rect.height/engine.getRenderHeight()
+    const w=engine.getRenderWidth(),h=engine.getRenderHeight(),viewport=camera.viewport.toGlobal(w,h)
+    const project=(point:Vector3)=>Vector3.Project(point,Matrix.IdentityReadOnly,scene.getTransformMatrix(),viewport)
+    const center=project(mesh.position)
+    if(center.z<0||center.z>1){box.hidden=frame.hidden=true;return}
+    const x=center.x*rect.width/w,y=center.y*rect.height/h
+    let upper=y-35,lower=y+35
+    if(!frame.hidden){
+      mesh.computeWorldMatrix(true)
+      const points=mesh.getBoundingInfo().boundingBox.vectorsWorld.map(project)
+      const xs=points.map(p=>p.x*rect.width/w),ys=points.map(p=>p.y*rect.height/h)
+      const left=Math.min(x-22,...xs)-4,right=Math.max(x+22,...xs)+4
+      upper=Math.min(y-22,...ys)-4;lower=Math.max(y+22,...ys)+4
+      Object.assign(frame.style,{left:left+'px',top:upper+'px',width:right-left+'px',height:lower-upper+'px'})
+      upper-=17;lower+=17
+    }
     const aside=ui.querySelector('aside')!,mobile=matchMedia('(max-width:680px)').matches
     const left=aside.hidden||mobile?6:aside.getBoundingClientRect().right+6
     const top=ui.querySelector('header')!.getBoundingClientRect().bottom+4
     const bottom=(mobile&&!aside.hidden?aside:ui.querySelector('footer')!).getBoundingClientRect().top-4
     box.style.left=Math.max(left,Math.min(x-box.offsetWidth/2,rect.width-box.offsetWidth-6))+'px'
-    const above=y-35-box.offsetHeight
-    box.style.top=Math.max(top,Math.min(above>=top?above:y+35,bottom-box.offsetHeight))+'px'
+    const above=upper-box.offsetHeight
+    box.style.top=Math.max(top,Math.min(above>=top?above:lower,bottom-box.offsetHeight))+'px'
   }
-  return {position,show,setVisible(v:boolean){visible=v;if(!v)show();position()},
-    flush(){if(dirty)commit()},link:()=>tool==='link'?{kind:kind.value as Link['kind'],axis:axisVector()}:undefined}
+  return {position,show,transform,setVisible(v:boolean){visible=v;if(!v)show();position()},
+    link:()=>{if(tool!=='link')return
+      const axis:Triple=[0,0,0];axis[jointAxis.selectedIndex]=1;return {kind:kind.value as Link['kind'],axis}}}
 }
