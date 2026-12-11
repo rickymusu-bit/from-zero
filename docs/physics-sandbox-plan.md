@@ -29,7 +29,13 @@ Separare il core riutilizzabile dalla logica di missione, dai lavoratori e dal p
 
 ## 3. Mondo e materiali
 
-Un unico mondo fisico iniziale di circa 24 × 24 m, a scala metrica, con superficie piana, un rialzo e una zona in pendenza. Camera libera orbitale con pan e zoom. Gravità terrestre (9,81 m/s²), atmosfera inizialmente immobile e illuminazione diurna. Nessuna simulazione dei fluidi o dell'aerodinamica in questa prima fase: acqua, vento, temperatura e altri ambienti saranno estensioni, non ostacoli al primo prototipo.
+Un unico mondo fisico iniziale di circa 24 × 24 m, a scala metrica, con superficie piana, un rialzo e una zona in pendenza. Camera libera orbitale con pan e zoom. Gravità terrestre (9,81 m/s²) e illuminazione diurna. La gravità è indipendente dall'atmosfera: scegliere il vuoto non significa eliminare la gravità.
+
+Due ambienti atmosferici selezionabili in costruzione e salvati nel progetto:
+- **Aria:** atmosfera terrestre immobile, densità di riferimento 1,225 kg/m³. Implementare una resistenza aerodinamica traslazionale semplificata F = −½ ρ C_D A |v| v, con area proiettata nella direzione del moto derivata da forma e orientamento e coefficienti di resistenza indicativi documentati. Applicarla al centro di massa, con integrazione stabile e senza inversioni spurie della velocità; per i solidi omogenei includere la spinta di Archimede ρ V g al centro del volume.
+- **Vuoto:** densità zero; resistenza dell'aria e spinta di Archimede nulle. Gravità, attrito di contatto, collisioni e collegamenti restano invariati.
+
+Non limitarsi a cambiare lo sfondo: i due ambienti devono produrre effetti fisici misurabili. Il modello non risolve flussi, portanza aerodinamica, momenti aerodinamici, schermatura tra corpi, vento o effetti sulle corde. Documentare queste approssimazioni. Acqua, vento, temperatura e fluidodinamica completa restano estensioni successive.
 
 Tre configurazioni di terreno selezionabili prima dell'avvio o del reset:
 | Terreno | Comportamento |
@@ -53,7 +59,7 @@ La corda vegetale è un elemento flessibile separato: lunghezza, diametro, lasco
 
 ## 4. Costruzione libera
 
-Il catalogo consente di scegliere il materiale e la forma indipendentemente. Forme iniziali: parallelepipedo (blocco, lastra o trave mediante le proporzioni), cilindro (palo, rullo o disco) e sfera. Dimensioni parametriche in metri, modificabili mediante campi numerici e maniglie ove pratico. Definire limiti di dimensione e rapporto tra masse in base ai benchmark del solver; valori esterni devono essere rifiutati con una spiegazione, non corretti silenziosamente.
+Il catalogo consente di scegliere il materiale e la forma indipendentemente. Quattro forme iniziali, presentate separatamente nel catalogo: parallelepipedo (blocco, lastra o trave mediante le proporzioni), cilindro (palo o rullo), sfera e disco. Il disco è un cilindro pieno di spessore ridotto, con diametro e spessore indipendentemente modificabili e positivi; riusare lo stesso modello parametrico di volume, massa, inerzia e collisione del cilindro. Il disco non è una superficie senza massa né una ruota con foro implicito. Deve poter essere utilizzato come ruota collegandolo a un altro corpo mediante una cerniera coassiale. Dimensioni parametriche in metri, modificabili mediante campi numerici e maniglie ove pratico. Definire limiti di dimensione e rapporto tra masse in base ai benchmark del solver; valori esterni devono essere rifiutati con una spiegazione, non corretti silenziosamente.
 
 Per ogni oggetto:
 - identificatore stabile, materiale, parametri geometrici, posizione e orientamento;
@@ -78,7 +84,7 @@ Rappresentazione: un grafo di pezzi e connessioni con riferimenti locali, assi e
 
 Per il primo prototipo generalizzare il modello M2 delle sezioni interne di travi/pali (circolari e rettangolari): sforzo normale, taglio, flessione, torsione e instabilità nel campo validato. Usare sezioni e proprietà geometriche appropriate; distinguere asse della fibra nel legno. Con sovraccarico rilasciare una sezione interna del materiale, non il collegamento ideale. Conservare massa, posizione e velocità dei frammenti e mantenere gli attacchi associati ai frammenti corretti. Documentare la risoluzione e la dipendenza dal passo temporale. Se non è possibile generalizzare un criterio in modo attendibile, limitare la geometria interessata, segnalare il limite e registrare il lavoro residuo.
 
-I blocchi e le sfere possono inizialmente restare rigidi con indicatori di danno dichiaratamente approssimati; non presentarli come simulazione di frattura volumetrica. Deformazione elastica visibile, frattura arbitraria, plasticità e fatica sono fuori dal perimetro iniziale. Non simulare la deformazione semplicemente scalando la mesh.
+I blocchi, le sfere e i dischi possono inizialmente restare rigidi con indicatori di danno dichiaratamente approssimati; non presentarli come simulazione di frattura volumetrica. Deformazione elastica visibile, frattura arbitraria, plasticità e fatica sono fuori dal perimetro iniziale. Non simulare la deformazione semplicemente scalando la mesh.
 
 ## 6. Interazione e modalità
 
@@ -86,9 +92,18 @@ I blocchi e le sfere possono inizialmente restare rigidi con indicatori di danno
 
 **Simulazione (tempo fisico attivo).** Tutti i corpi liberi cadono e interagiscono; le connessioni vengono risolte dal solver. Il giocatore può applicare una forza finita a un punto di un corpo (intensità e direzione modificabili), interromperla e misurare il comportamento. Non trascinare un corpo teletrasportandolo durante la simulazione. Forze dell'utente sono sorgenti esterne dichiarate, non lavoro di operai. Consentire pausa, ripresa, passo singolo e ripristino della configurazione iniziale.
 
-Separare snapshot iniziale, stato fisico corrente ed eventuale nuovo progetto ottenuto dopo una prova. La pausa/ripresa senza editing conserva posizioni, orientamenti e velocità. Il ritorno all'editor non deve accidentalmente azzerare o incorporare lo stato corrente; distinguere esplicitamente ripristino della configurazione di prova e adozione dello stato corrente come nuovo progetto (nuova prova da fermo). Salvataggio locale di almeno un progetto completo, compreso terreno e connessioni, con formato dati versionato internamente e validazione al caricamento. Riusare la persistenza esistente se adatta.
+Separare snapshot iniziale, stato fisico corrente ed eventuale nuovo progetto ottenuto dopo una prova. La pausa/ripresa senza editing conserva posizioni, orientamenti e velocità. Il ritorno all'editor non deve accidentalmente azzerare o incorporare lo stato corrente; distinguere esplicitamente ripristino della configurazione di prova e adozione dello stato corrente come nuovo progetto (nuova prova da fermo). Salvataggio locale di almeno un progetto completo, compresi terreno, atmosfera e connessioni, con formato dati versionato internamente e validazione al caricamento. Riusare la persistenza esistente se adatta.
 
 UI italiana essenziale, con vista 3D dominante, catalogo, comandi contestuali, gizmo e pulsanti Costruisci/Simula/Pausa/Ripristina. Nel pannello dell'oggetto mostrare materiale, dimensioni e massa; misure scientifiche avanzate in un pannello facoltativo. Supportare mouse/tastiera e touchscreen senza hover. Selezioni multiple, misurazioni di distanza e angolo e snap devono facilitare il montaggio. Niente menu di missione, obiettivi imposti, punteggi, operai o testi didattici obbligatori.
+
+### Strumenti di misura
+
+Gli strumenti sono accessibili direttamente dalla vista 3D, utilizzabili con mouse e touch, senza dover costruire oggetti di misura fisici. Non esercitano forze e non alterano la simulazione.
+- **Metro:** scegliere due punti liberi del mondo, del terreno o delle superfici dei pezzi; mostrare segmento e distanza tridimensionale in metri o centimetri. I punti su corpi mobili sono ancorati alle loro coordinate locali e la lettura si aggiorna durante il moto. Consentire più misure, cancellazione e uso in costruzione, pausa e simulazione. Invalidare chiaramente gli ancoraggi rimossi o non più risolvibili.
+- **Cronometro:** avvio, arresto, ripresa e azzeramento indipendenti dai comandi generali del mondo. Misurare esclusivamente il tempo fisico trascorso (somma dei passi effettivamente simulati), in secondi, senza contare tempo reale in pausa o a scheda sospesa. Il passo singolo incrementa il cronometro della durata esatta del passo se in marcia; il ripristino della prova lo azzera. Riutilizzare l'orologio fisico esistente, senza un timer parallelo basato sul rendering.
+- **Goniometro digitale:** misura dell'angolo tra due direzioni o tre punti selezionati, in gradi, riusando gli stessi riferimenti geometrici del metro; utile per l'assemblaggio e il controllo della rotazione.
+
+Le letture derivano dalle coordinate e dal tempo del modello fisico, non da pixel o fotogrammi. La precisione mostrata deve essere coerente con la risoluzione e il passo della simulazione. Le misure sono strumenti generali, non interfacce specifiche per una missione.
 
 ## 7. Architettura
 
@@ -102,16 +117,16 @@ Non introdurre un secondo motore fisico parallelo o nuove dipendenze importanti 
 Inventario del codice, baseline dei test, documentazione del riuso e aggiornamento delle istruzioni attive del branch. Aprire direttamente un mondo vuoto navigabile con terreno, senza missioni. Preservare l'accesso alle regressioni storiche. Verificare avvio desktop/touch emulato, pausa e reset.
 
 ### S1 — Oggetti e strumenti CAD essenziali
-Catalogo di tre materiali e tre forme, creazione parametrica, posizionamento libero, rotazione, snap, duplicazione, modifica e cancellazione. Implementare modalità costruzione e simulazione con massa e inerzia corrette e collisioni. Verificare volume e massa per ciascuna forma, caduta, scorrimento su pendenza, rotolamento e differenze di massa a parità di volume. L'editor non deve muovere i corpi sotto gravità.
+Catalogo di tre materiali solidi e quattro forme (incluso disco), creazione parametrica, posizionamento libero, rotazione, snap, duplicazione, modifica e cancellazione. Implementare modalità costruzione e simulazione con massa e inerzia corrette e collisioni, selezione aria/vuoto, metro e cronometro. Verificare volume, massa e inerzia per ciascuna forma, caduta in aria e nel vuoto, scorrimento su pendenza, rotolamento del disco e differenze di massa a parità di volume. Verificare le misure di distanza e tempo secondo la sezione 9. L'editor non deve muovere i corpi sotto gravità.
 
 ### S2 — Connessioni e materiali
-Unione rigida ideale, cerniera e corda, collegamenti su punti liberi. Sezioni interne delle travi/pali e indicatori di danno nei limiti dichiarati. Verificare unione legno-legno a 90° e unione legno-ferro sotto carico (nessun cedimento del giunto), pendolo con cerniera, corda lasca e tesa, rottura interna di una trave e di una corda. Verificare che gli attacchi sopravvivano al cedimento sul frammento pertinente.
+Unione rigida ideale, cerniera e corda, collegamenti su punti liberi. Sezioni interne delle travi/pali e indicatori di danno nei limiti dichiarati. Verificare unione legno-legno a 90° e unione legno-ferro sotto carico (nessun cedimento del giunto), pendolo con cerniera, disco montato su asse mediante cerniera coassiale (rotazione libera senza separazione dall'asse), corda lasca e tesa, rottura interna di una trave e di una corda. Verificare che gli attacchi sopravvivano al cedimento sul frammento pertinente.
 
 ### S3 — Terreno interattivo
 Terra compatta, sabbia e roccia; scavo, riporto e livellamento con deposito virtuale. Adattare frana/portanza ai parametri del suolo. Verificare bilancio di massa, aggiornamento mesh/collider, caduta di un corpo dopo rimozione dell'appoggio, comportamento diverso di un carico identico su suoli diversi e rifiuto dello scavo sulla roccia.
 
 ### S4 — Prototipo integrato
-Comandi di forza, strumenti di misura, undo/redo, ripristino e salvataggio/caricamento. Verificare da interfaccia reale almeno le costruzioni della sezione 9, oltre a ripetuti reset e una scena di riferimento di almeno 30 pezzi con più connessioni; misurare prestazioni e stabilire limiti espliciti. Test desktop e touch emulato, prova su telefono reale se disponibile. Pubblicare una preview dedicata su GitHub Pages senza sovrascrivere le preview storiche: preservare l'homepage esistente salvo autorizzazione esplicita, usare un percorso separato per S1–S4 e verificare il deploy effettivo. Non dichiarare una preview disponibile se non verificata.
+Comandi di forza, completamento degli strumenti di misura (incluso goniometro), undo/redo, ripristino e salvataggio/caricamento. Verificare da interfaccia reale almeno le costruzioni della sezione 9, oltre a ripetuti reset e una scena di riferimento di almeno 30 pezzi con più connessioni; misurare prestazioni e stabilire limiti espliciti. Test desktop e touch emulato, prova su telefono reale se disponibile. Pubblicare una preview dedicata su GitHub Pages senza sovrascrivere le preview storiche: preservare l'homepage esistente salvo autorizzazione esplicita, usare un percorso separato per S1–S4 e verificare il deploy effettivo. Non dichiarare una preview disponibile se non verificata.
 
 ## 9. Criteri di accettazione finali
 
@@ -121,7 +136,10 @@ Costruzioni libere da eseguire manualmente e riprodurre in test; non costituisco
 3. Una leva su fulcro libero, un pendolo e una corda che solleva o trascina un carico: comportamento prodotto da geometria e vincoli, senza script di soluzione.
 4. Un blocco di pietra da 1.000 kg (volume coerente con densità) e una rampa/trincea costruita liberamente: la modifica del terreno cambia appoggi e movimento del blocco. Non è necessario erigere il blocco per superare una missione.
 5. Confronto di uno stesso carico su terra e sabbia; roccia non scavabile.
-6. Salvataggio e ripristino di un assemblaggio con geometrie, terreno e connessioni equivalenti; assenza di errori o perdita sistematica di risorse dopo ripetuti reset.
+6. Salvataggio e ripristino di un assemblaggio con geometrie, terreno, atmosfera e connessioni equivalenti; assenza di errori o perdita sistematica di risorse dopo ripetuti reset.
+7. Disco con diametro e spessore impostati dall'utente: massa e momenti d'inerzia confrontati con quelli del cilindro omogeneo; rotolamento sul terreno e rotazione su una cerniera coassiale verificati senza script specifici per ruote.
+8. Caduta libera di due sfere di uguale diametro e materiali di densità diversa, da ferme alla stessa quota: nel vuoto stessa accelerazione e stesso tempo di caduta entro le tolleranze del solver; in aria differenza misurabile e coerente con drag e spinta di Archimede. Scegliere dimensioni e quota che rendano la differenza maggiore della risoluzione temporale; confrontare anche la traiettoria in vuoto con y(t) = y₀ − ½gt² prima del contatto. Nessuna modifica della gravità tra le due prove.
+9. Metro: misurare la distanza tra punti con separazione (3, 4, 0) m, attesi 5 m, e seguire un punto su un oggetto in movimento; verificare anche la distanza nota fra superfici e la cancellazione di un ancoraggio. Cronometro: 120 passi da 1/120 s o 60 passi da 1/60 s devono dare 1 s; una pausa reale non deve incrementare la lettura; verificare arresto, ripresa, passo singolo e azzeramento. Goniometro: verificare direzioni perpendicolari (90°) e un angolo noto non ortogonale. Eseguire anche le operazioni dalla UI su touch emulato.
 
 Per le verifiche quantitative definire prima riferimenti e tolleranze (massa/volume analitici, moto sotto gravità, momento flettente, equilibrio delle reazioni, trazione, portanza e bilancio di massa). Eseguire i banchi a 60 e 120 Hz, riportare misure e differenze. Come gate iniziale dei collegamenti, in un fixture quasi statico specificato e non prossimo alla singolarità richiedere deriva relativa inferiore a 1 cm e 1° per 10 s; se non raggiunto, non nascondere la deriva e motivare modifiche del solver o del modello. Nessuna pretesa di validità per ogni struttura arbitraria.
 
@@ -129,4 +147,4 @@ Per ogni milestone: `npm ci` alla preparazione dell'ambiente; `npm run typecheck
 
 ## 10. Esclusioni esplicite
 
-Nessuna storia, progressione tecnologica, sopravvivenza, raccolta risorse, ricette, NPC, gestione della manodopera, missioni, multiplayer, simulazione dei fluidi, termodinamica, elettricità, demolizione volumetrica o CAD industriale. Non sviluppare queste funzioni prima di aver validato la sandbox meccanica. Il passaggio successivo sarà aggiungere fenomeni fisici e scenari emergenti attraverso gli stessi sistemi.
+Nessuna storia, progressione tecnologica, sopravvivenza, raccolta risorse, ricette, NPC, gestione della manodopera, missioni, multiplayer, simulazione completa dei fluidi (oltre alle forze aerodinamiche e alla spinta di Archimede semplificate previste), termodinamica, elettricità, demolizione volumetrica o CAD industriale. Non sviluppare queste funzioni prima di aver validato la sandbox meccanica. Il passaggio successivo sarà aggiungere fenomeni fisici e scenari emergenti attraverso gli stessi sistemi.
