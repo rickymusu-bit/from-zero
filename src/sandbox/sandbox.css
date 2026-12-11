@@ -25,3 +25,24 @@
 .sandbox dialog::backdrop {background:#16262299}
 .sandbox #bodyStats,.sandbox #resources {white-space:pre-line;font-size:12px}
 .sandbox .pair label:first-child {flex:1.55}
+.sandbox .header-tools {display:flex;align-items:center;gap:6px}
+.sandbox .atmosphere {margin:0;gap:0;font-size:10px}
+.sandbox #air {min-height:32px;font-size:14px}
+.sandbox #placeHint {display:block;margin:5px 0 9px;color:#e3ddc6;font-size:12px}
+.sandbox #pieceTools {position:absolute;pointer-events:auto;background:#20372ff7;border:1px solid #c6b184;border-radius:8px;padding:4px;box-shadow:0 3px 12px #11201766;width:max-content;max-width:calc(100vw - 12px)}
+.sandbox .context-actions {display:flex;gap:3px}
+.sandbox .context-actions button {font-size:13px;padding:0 8px}
+.sandbox .context-actions [aria-pressed=true] {background:#f1d196;color:#21352b}
+.sandbox #pieceForm {max-width:270px;padding:4px 5px}
+.sandbox #pieceHint {display:block;max-width:240px;padding:3px 0}
+.sandbox #pieceApply {width:100%}
+.sandbox #viewFeedback {position:absolute;left:50%;top:76px;transform:translateX(-50%);padding:5px 10px;background:#20372ff5;color:white;border-radius:5px;max-width:80vw;text-align:center;pointer-events:none}
+@media(max-width:680px){.sandbox .header-tools {gap:3px}.sandbox .atmosphere {font-size:9px}.sandbox #pieceTools {padding:3px}.sandbox header {padding:6px}}
+.sandbox #editor>.pair label:first-child {flex:.8}
+.sandbox #preciseControls {border-top:1px solid #63776c;margin-top:8px}
+.sandbox #preciseControls>summary {cursor:pointer;padding:7px 0}
+@media(max-width:680px){
+  .sandbox nav {flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin}
+  .sandbox nav button {flex:0 0 auto;padding-inline:10px}
+  .sandbox aside {bottom:116px}
+}

@@ -4,11 +4,15 @@
 
 Anteprime precedenti della sandbox · [S0](https://rickymusu-bit.github.io/from-zero/milestones/s0/) · [S1](https://rickymusu-bit.github.io/from-zero/milestones/s1/) · [S2](https://rickymusu-bit.github.io/from-zero/milestones/s2/) · [S3](https://rickymusu-bit.github.io/from-zero/milestones/s3/)
 
-Prototipo 3D a scala metrica. Il branch `prototype/physics-sandbox` segue il [piano S0–S4](docs/physics-sandbox-plan.md). La vista iniziale apre il terreno vuoto. Trascina per orbitare, usa la rotella o due dita per lo zoom, il tasto destro o due dita per spostare il centro. **Passo singolo** avanza di 1/60 s. **Ripristina** torna alla configurazione di costruzione.
+Prototipo 3D a scala metrica. Il branch `prototype/physics-sandbox` segue il [piano S0–S4](docs/physics-sandbox-plan.md). La vista iniziale apre il terreno vuoto. Trascina sullo spazio libero per orbitare, usa la rotella o due dita per lo zoom, il tasto destro o due dita per spostare il centro. **Passo singolo** avanza di 1/60 s. **Ripristina** torna alla configurazione di costruzione.
 
-In **Solidi** scegli forma e materiale, indica le dimensioni in metri, il centro e gli angoli. **Anteprima** mostra la sagoma: puoi accostarla a una superficie con un tocco oppure regolare i campi prima di **Posa**. Seleziona un pezzo dalla vista o dall’elenco per modificarlo, duplicarlo o eliminarlo. **Misure** contiene metro e cronometro; puoi scegliere punti sulla superficie oppure inserire coordinate mondiali. Il pannello **Strumenti** si richiude per liberare la vista sul telefono.
+In **Solidi** scegli **Legno** e **Parallelepipedo**, poi tocca il terreno. Appare subito un pezzo di legno opaco. Tocca il pezzo per selezionarlo. Trascinalo per spostarlo sul piano orizzontale. Il trascinamento iniziato sul terreno libero ruota la vista.
 
-In **Giunti** scegli i due pezzi e indica gli attacchi con un tocco oppure con coordinate locali in metri. Per un’unione rigida o una cerniera accosta prima le superfici. Per un disco l’asse del cilindro è Y locale. Per la corda puoi variare lasco e diametro. Dopo **Simula**, il pannello riporta trazione e utilizzo delle sezioni interne.
+Vicino al pezzo trovi **Dimensioni**, **Sposta**, **Ruota** e **Collega**. In **Dimensioni** scrivi le misure in metri. Per un movimento preciso scegli un asse e inserisci la distanza con segno o l’angolo in gradi. Ad esempio, con **Sposta**, asse **Y**, distanza **3**, sollevi il pezzo di tre metri. Premi **Simula** per lasciarlo cadere. La quota del centro è visibile durante la prova. Per creare un altro pezzo usa **Nuovo pezzo** o scegli un altro materiale o forma.
+
+Con **Collega**, scegli il tipo di giunto e tocca la faccia del secondo pezzo. Unione rigida e cerniera accostano il primo pezzo alla faccia scelta. La corda collega i pezzi nelle loro posizioni. Il pannello **Giunti** consente anche di scegliere liberamente entrambi gli attacchi, l’asse della cerniera, il lasco e il diametro della corda.
+
+**Editor numerico e maniglie** contiene pose assolute, snap, duplicazione e cancellazione. **Misure** contiene metro, goniometro e cronometro. Il pulsante **Strumenti** richiude il pannello per liberare la vista sul telefono.
 
 In **Terreno** scegli il suolo e un’area circolare con raggio e profondità. Lo scavo alimenta il deposito virtuale; il riporto ne utilizza i chilogrammi disponibili. La quota e la massa del deposito sono visibili sotto i comandi.
 

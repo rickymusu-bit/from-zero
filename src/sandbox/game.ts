@@ -1,8 +1,9 @@
 import '@babylonjs/core/Culling/ray'
 import { StandardMaterial } from '@babylonjs/core/Materials/standardMaterial'
-import { Color3 } from '@babylonjs/core/Maths/math.color'
-import { Vector3 } from '@babylonjs/core/Maths/math.vector'
+import '@babylonjs/core/Rendering/outlineRenderer'
+import { Color3, Color4 } from '@babylonjs/core/Maths/math.color'
 import { PointerEventTypes } from '@babylonjs/core/Events/pointerEvents'
+import type { PickingInfo } from '@babylonjs/core/Collisions/pickingInfo'
 import type { Mesh } from '@babylonjs/core/Meshes/mesh'
 import { SimulationClock } from '../physics/clock'
 import type { Runtime } from '../physics/runtime'
@@ -24,29 +25,47 @@ import { forceTools } from './force'
 import { projectTools } from './project-tools'
 import { decodeProject } from './persistence'
 import { tuple } from './structure'
+import { timberFinish } from './timber'
+import { objectGestures } from './direct'
+import { contextPanel,pieceEditor } from './context-editor'
+import { seated,joinAt } from './surface-snap'
 import { panel } from './panel'
 import './sandbox.css'
 
 export function play(runtime:Runtime,canvas:HTMLCanvasElement,ui:HTMLElement) {
   const {scene}=runtime
-  const view=yardView(scene,canvas), art=appearance(scene)
+  const view=yardView(scene,canvas), art=appearance(scene,'#fffaf3')
   const iron=new StandardMaterial('Ferro',scene)
   iron.diffuseColor=Color3.FromHexString('#677985')
-  const ghostMaterial=new StandardMaterial('Anteprima',scene)
-  ghostMaterial.diffuseColor=Color3.FromHexString('#ffd08a')
-  ghostMaterial.alpha=.48
-  const world=new SandboxWorld(scene,art.soil,{...art,iron})
+  timberFinish(art.wood)
+  const finishes={...art,iron}
+  const world=new SandboxWorld(scene,art.soil,finishes)
+  const shadowMap=view.shadows.getShadowMap()!
+  shadowMap.getCustomRenderList=()=>Array.from(world.parts.values(),s=>s.mesh).filter(mesh=>mesh.isVisible)
+  function home(){
+    view.home();view.camera.beta=1.13
+    view.camera.radius=Math.min(25,Math.max(17,15*canvas.clientHeight/canvas.clientWidth))
+  }
+  home()
   const project=blankProject(), measures=new Measurements(), watch=new Stopwatch()
   let clock=new SimulationClock(), editing=true, selected='', placing=false
+  let activeTab='objects',dirty=false
+  let highlighted:Mesh|undefined, concealed:Mesh|undefined
   let needed=2
   let ghost:Mesh|undefined, measuring=false, anchors:Anchor[]=[]
   canvas.setAttribute('aria-label','Vista 3D della sandbox')
   ui.className='sandbox'
-  ui.innerHTML=panel
+  ui.innerHTML=panel+contextPanel+'<output id="viewFeedback" hidden></output>'
   const el=<T extends HTMLElement=HTMLButtonElement>(id:string)=>ui.querySelector<T>('#'+id)!
   const select=(id:string)=>el<HTMLSelectElement>(id)
   const input=(id:string)=>el<HTMLInputElement>(id)
-  const feedback=(message:string)=>{el('feedback').textContent=message}
+  const feedback=(message:string)=>{
+    el('feedback').textContent=message
+    const toast=el('viewFeedback')
+    toast.textContent=message;toast.hidden=!message||!ui.querySelector('aside')!.hidden
+  }
+  const problem=(message:string)=>{feedback(message);el('viewFeedback').hidden=false}
+  const atmosphere=()=>{scene.clearColor=Color4.FromHexString(project.air?'#9bc8e3ff':'#101626ff')}
   const triple=(prefix:string):Triple=>[0,1,2].map(i=>input(prefix+i).valueAsNumber) as Triple
   const fill=(prefix:string,values:Triple)=>values.forEach((v,i)=>{input(prefix+i).value=String(v)})
   el('project').innerHTML=projectPanel
@@ -62,7 +81,14 @@ export function play(runtime:Runtime,canvas:HTMLCanvasElement,ui:HTMLElement) {
   const rig=linkTools(ui,world,project,feedback,files.record)
   const connected=(id:string)=>project.links?.some(l=>l.a.part===id||l.b.part===id)
   const current=()=>project.parts.find(p=>p.id===selected)
-  const clearGhost=()=>{gizmos.attach(undefined,'none',0);ghost?.dispose(); ghost=undefined; placing=false}
+  const context=pieceEditor(ui,scene,world,current,save,problem)
+  const clearGhost=()=>{
+    gizmos.attach(undefined,'none',0);ghost?.dispose();ghost=undefined;placing=false
+    if(concealed){concealed.isVisible=true;concealed=undefined}
+  }
+  function mark(mesh:Mesh){
+    mesh.outlineColor=Color3.FromHexString('#f0b968');mesh.outlineWidth=.017;mesh.renderOutline=true
+  }
   function draft():Part {
     const shape=select('shape').value as Part['shape'], size=triple('size')
     if(shape!=='box') size[2]=size[0]
@@ -77,10 +103,12 @@ export function play(runtime:Runtime,canvas:HTMLCanvasElement,ui:HTMLElement) {
     validatePart(p,project.parts)
     ghost=meshFor(scene,p)
     ghost.isPickable=false
-    ghost.material=ghostMaterial
+    ghost.material=finishes[p.material];mark(ghost)
+    concealed=world.parts.get(selected)?.mesh
+    if(concealed)concealed.isVisible=false
     gizmos.attach(ghost,select('gizmo').value,Number(select('snap').value))
     placing=true
-    feedback('Tocca una superficie per accostare il pezzo, poi conferma.')
+    feedback('Tocca una superficie per confermare la posa.')
   }
   function fields() {
     const p=draft(), labels=p.shape==='box'?['X','Y','Z']:['Diametro',p.shape==='disc'?'Spessore':'Altezza','']
@@ -91,7 +119,8 @@ export function play(runtime:Runtime,canvas:HTMLCanvasElement,ui:HTMLElement) {
     el('mass').textContent=Number.isFinite(properties(p).mass)?properties(p).mass.toLocaleString('it-IT',{maximumFractionDigits:3})+' kg':'Dimensioni incomplete'
   }
   function choose(id:string) {
-    selected=id
+    if(highlighted){highlighted.renderOutline=false;highlighted=undefined}
+    selected=id;dirty=false;context.show()
     select('selection').value=id
     clearGhost()
     const p=current()
@@ -99,6 +128,10 @@ export function play(runtime:Runtime,canvas:HTMLCanvasElement,ui:HTMLElement) {
       select('shape').value=p.shape; select('material').value=p.material
       fill('size',p.size); fill('pos',p.position); fill('rot',p.angles)
     }
+    highlighted=world.parts.get(id)?.mesh
+    if(highlighted&&editing)mark(highlighted)
+    el('placeHint').textContent=p?'Trascina il pezzo o usa i suoi comandi.':'Tocca il terreno per posare il pezzo.'
+    context.setVisible(editing&&activeTab==='objects')
     el('put').textContent=p?'Applica':'Posa'
     el('focus').disabled=el('duplicate').disabled=el('delete').disabled=!p
     fields()
@@ -113,13 +146,21 @@ export function play(runtime:Runtime,canvas:HTMLCanvasElement,ui:HTMLElement) {
     el('mode').textContent=editing?'Costruzione':clock.running?'Simulazione':'Pausa'
     el('run').textContent=clock.running?'Pausa':editing?'Simula':'Riprendi'
     el('step').disabled=clock.running
-    el<HTMLFieldSetElement>('editor').disabled=!editing
+    el<HTMLFieldSetElement>('editor').disabled=el<HTMLFieldSetElement>('geometry').disabled=!editing
     select('air').disabled=!editing
     files.mode(editing);loads.mode(editing);terrain.mode(editing);rig.mode(editing);el('build').hidden=editing
-    select('air').value=project.air?'air':'vacuum'
+    select('air').value=project.air?'air':'vacuum';atmosphere()
+    context.setVisible(editing&&activeTab==='objects')
+    if(highlighted)highlighted.renderOutline=editing
+    elevation()
+  }
+  function elevation(){
+    const beam=world.beams.get(selected),s=world.parts.get(selected)
+    const height=beam&&!beam.broken?(beam.parts[0].mesh.position.y+beam.parts[1].mesh.position.y)/2:s?.mesh.position.y
+    el('titleInfo').textContent=!editing&&height!==undefined?'Quota centro · '+height.toLocaleString('it-IT',{minimumFractionDigits:2,maximumFractionDigits:2})+' m':'From Zero'
   }
   function readings() {
-    rig.draw()
+    elevation();rig.draw()
     loads.stats();terrain.refresh();measures.update(world)
     const box=el('readings')
     if(box.childElementCount!==measures.items.length) {
@@ -135,7 +176,7 @@ export function play(runtime:Runtime,canvas:HTMLCanvasElement,ui:HTMLElement) {
     el('watchToggle').textContent=watch.running?'Ferma cronometro':watch.time?'Riprendi cronometro':'Avvia cronometro'
     ui.querySelector('time')!.textContent=(clock.ticks*clock.dt).toFixed(3)+' s'
   }
-  const action=(id:string,fn:()=>void)=>{el(id).onclick=()=>{try{fn()}catch(e){feedback((e as Error).message)}}}
+  const action=(id:string,fn:()=>void)=>{el(id).onclick=()=>{try{fn()}catch(e){problem((e as Error).message)}}}
   function addAnchor(a:Anchor) {
     anchors.push(a)
     if(anchors.length===needed) {
@@ -152,65 +193,120 @@ export function play(runtime:Runtime,canvas:HTMLCanvasElement,ui:HTMLElement) {
   })
   action('watchToggle',()=>{watch.running=!watch.running;readings()})
   action('watchReset',()=>{watch.reset();readings()})
-  action('home',view.home)
-  action('focus',()=>{const s=world.parts.get(selected);if(s) view.camera.setTarget(s.mesh.position.clone())})
+  action('home',home)
+  action('focus',()=>{
+    const s=world.bind({part:selected,point:[0,0,0]})
+    if(s)view.camera.setTarget(s.solid.mesh.position.clone())
+  })
   action('tools',()=>{
     const aside=ui.querySelector('aside')!
-    aside.hidden=!aside.hidden
+    aside.hidden=!aside.hidden;el('viewFeedback').hidden=true
     el('tools').setAttribute('aria-expanded',String(!aside.hidden))
   })
   for(const tab of ui.querySelectorAll<HTMLButtonElement>('[data-tab]')) tab.onclick=()=>{
+    activeTab=tab.dataset.tab!;context.setVisible(editing&&activeTab==='objects')
     for(const section of ui.querySelectorAll('aside > section')) (section as HTMLElement).hidden=section.id!==tab.dataset.tab
     for(const other of ui.querySelectorAll<HTMLButtonElement>('[data-tab]'))other.setAttribute('aria-pressed',String(other===tab))
     loads.cancel();terrain.cancel();rig.cancel();measuring=false;anchors=[];clearGhost();feedback('')
   }
-  select('selection').onchange=()=>choose(select('selection').value)
-  select('air').onchange=()=>{project.air=world.air=select('air').value==='air';files.record()}
-  el('editor').oninput=e=>{
-    if(e.target===select('shape') && select('shape').value==='disc') fill('size',[1,.12,1])
+  select('selection').onchange=()=>{choose(select('selection').value);elevation()}
+  select('air').onchange=()=>{project.air=world.air=select('air').value==='air';atmosphere();files.record()}
+  el('objects').oninput=e=>{
+    const catalog=e.target===select('shape')||e.target===select('material')
+    if(catalog)newPiece()
+    if(!catalog&&e.target!==select('selection'))dirty=true
     fields()
     if(placing||e.target===select('gizmo')) { try {preview()} catch(e){feedback((e as Error).message)} }
   }
   action('preview',preview)
-  action('put',()=>{
-    const p=draft()
-    if(connected(selected)) throw Error('Scollega il pezzo prima di modificarlo.')
-    if(!selected) p.id=crypto.randomUUID()
+  function save(p:Part) {
+    if(connected(p.id)) throw Error('Scollega il pezzo prima di modificarlo.')
+    if(p.id==='anteprima')p.id=crypto.randomUUID()
     world.put(p)
     const i=project.parts.findIndex(other=>other.id===p.id)
     if(i<0) project.parts.push(p); else project.parts[i]=p
     list();choose(p.id);files.record();readings();feedback('Pezzo confermato.')
-  })
+  }
+  action('put',()=>save(draft()))
+  function newPiece(){
+    choose('');fill('size',select('shape').value==='disc'?[1,.12,1]:[1,1,1])
+    fill('pos',[0,.5,0]);fill('rot',[0,0,0]);fields();feedback('Tocca il terreno per posare il nuovo pezzo.')
+  }
+  action('newPiece',newPiece)
   action('duplicate',()=>{const p=current()!;choose('');fill('pos',[p.position[0]+p.size[0]+.01,p.position[1],p.position[2]]);preview()})
   action('delete',()=>{
     if(connected(selected)) throw Error('Scollega il pezzo prima di eliminarlo.')
     world.remove(selected);project.parts.splice(project.parts.findIndex(p=>p.id===selected),1)
     list();choose('');files.record();readings();feedback('Pezzo eliminato.')
   })
+  function objectTap(hit:PickingInfo|null) {
+    const point=hit?.pickedPoint
+    if(!hit||!point){if(!context.link())choose('');return}
+    const id=hit.pickedMesh?.metadata?.part as string|undefined
+    const normal=hit.getNormal(true)?.normalize()
+    try{
+      const link=context.link()
+      if(link&&current()){
+        if(!id||!normal)throw Error('Tocca una superficie del secondo pezzo.')
+        joinAt(world,project,current()!,id,anchorAt(world,point,id).point,normal,link.kind,link.axis)
+        list();choose(selected);files.record();readings();feedback('Collegamento aggiunto.');return
+      }
+      if(normal&&(placing||(!id&&!selected))){
+        const p=draft()
+        if(id)save({...p,position:seated(p,point,normal)})
+        else save(world.seatOnGround(p,point.x,point.z))
+      }else if(id)choose(id)
+      else if(selected){choose('');feedback('Selezione rimossa.')}
+    }catch(e){problem((e as Error).message)}
+
+  }
   const pick=scene.onPointerObservable.add(info=>{
+    if(info.event.button!==0)return
     const hit=info.pickInfo,point=hit?.pickedPoint
-    if(!point) return
+    if(!point||!hit)return
+    if(editing&&activeTab==='objects'){
+      if(placing)objectTap(hit)
+      return
+    }
     const id=hit.pickedMesh?.metadata?.part as string|undefined
     const raw=anchorAt(world,point,id)
     const anchor=raw.part?{...world.projectAnchor({part:raw.part,point:raw.point}),surface:true}:raw
-    if(loads.pick(anchor))return
-    if(terrain.pick(point.x,point.z,!id))return
-    if(rig.pick(anchor))return
-    if(measuring) {addAnchor(anchor);return}
-    if(placing && ghost && editing) {
-      const normal=hit.getNormal(true)??Vector3.Up()
-      // Support distance from the centre along the contacted surface normal.
-      const local=normal.applyRotationQuaternion(ghost.rotationQuaternion!.conjugate()),p=draft()
-      const [x,y,z]=p.size
-      const extent=p.shape==='sphere'?x/2:p.shape==='box'?(Math.abs(local.x)*x+Math.abs(local.y)*y+Math.abs(local.z)*z)/2:
-        (Math.abs(local.y)*y+Math.hypot(local.x,local.z)*x)/2
-      const center=point.add(normal.scale(extent+.001))
-      fill('pos',center.asArray() as Triple)
-      try {preview()} catch(e){feedback((e as Error).message)}
-    } else if(anchor.part) choose(anchor.part)
+    if(loads.pick(anchor)||terrain.pick(point.x,point.z,!id)||rig.pick(anchor))return
+    if(measuring){addAnchor(anchor);return}
+    if(!editing&&activeTab==='objects'&&anchor.part){choose(anchor.part);elevation()}
   },PointerEventTypes.POINTERTAP)
+  const gestures=objectGestures(scene,canvas,()=>editing&&activeTab==='objects'&&!placing,()=>!context.link(),objectTap,
+    id=>{
+      const p=project.parts.find(piece=>piece.id===id)
+      if(!p)return
+      if(id!==selected)choose(id)
+      view.camera.inertialAlphaOffset=view.camera.inertialBetaOffset=view.camera.inertialPanningX=view.camera.inertialPanningY=0
+      return p
+    },(p,finished)=>{
+      const mesh=world.parts.get(p.id)?.mesh
+      if(!mesh)return
+      if(connected(p.id)){if(finished)problem('Scollega il pezzo prima di spostarlo.');return}
+      const old=current()!
+      const foot=mesh.getBoundingInfo().boundingBox.extendSizeWorld.y
+      const surface=world.grid.surface(old.position[0],old.position[2])
+      if(Math.abs(old.position[1]-foot-surface)<.03)
+        p.position[1]+=world.grid.surface(p.position[0],p.position[2])-surface
+      if(!finished){mesh.position.copyFromFloats(...p.position);return}
+      // Restore the committed pose before collision validation and rollback.
+      mesh.position.copyFromFloats(...current()!.position);mesh.computeWorldMatrix(true)
+      try{save(p)}catch(e){choose(p.id);problem((e as Error).message)}
+    },()=>{
+      const p=current(),mesh=p&&world.parts.get(p.id)?.mesh
+      if(mesh&&p)mesh.position.copyFromFloats(...p.position)
+    })
   const tick=()=>{loads.apply(clock.dt);world.step(clock.dt);watch.tick(clock.dt)}
-  const start=()=>{editing=false;clearGhost()}
+  const start=()=>{
+    if(editing){
+      context.flush()
+      if(placing||dirty)save(draft())
+    }
+    editing=false;clearGhost()
+  }
   action('run',()=>{start();clock.running=!clock.running;controls()})
   action('step',()=>{start();clock.step(tick);controls();readings()})
   function install(next:Project) {
@@ -243,6 +339,6 @@ export function play(runtime:Runtime,canvas:HTMLCanvasElement,ui:HTMLElement) {
   action('reset',reset)
   ui.querySelector('[data-tab="objects"]')?.setAttribute('aria-pressed','true')
   list();choose('');controls();readings()
-  runtime.run(elapsed=>{clock.advance(elapsed,1,tick);if(clock.running) readings()})
-  return ()=>{scene.onPointerObservable.remove(pick);clearGhost();gizmos.dispose();world.dispose();ui.replaceChildren();runtime.dispose()}
+  runtime.run(elapsed=>{clock.advance(elapsed,1,tick);if(clock.running) readings();else if(editing)context.position()})
+  return ()=>{gestures();scene.onPointerObservable.remove(pick);clearGhost();gizmos.dispose();world.dispose();ui.replaceChildren();runtime.dispose()}
 }

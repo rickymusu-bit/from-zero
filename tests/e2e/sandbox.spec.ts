@@ -25,6 +25,7 @@ test('sandbox vuota, navigazione, pausa, passo e ripristino',async ({page},info)
 test('S1 posa, trasformazione, duplicazione e misure',async({page},info)=>{
   await page.goto('http://127.0.0.1:4184/from-zero/')
   const press=async(id:string)=>{const b=page.locator(id);if(info.project.name==='touch') await b.tap();else await b.click()}
+  await press('#preciseControls summary')
   await page.locator('#shape').selectOption('disc')
   await page.locator('#size0').fill('0.8');await page.locator('#size1').fill('0.1')
   await page.locator('#pos1').fill('2')
@@ -51,6 +52,7 @@ test('S1 posa, trasformazione, duplicazione e misure',async({page},info)=>{
 test('metro agganciato alla superficie segue la caduta e segnala la cancellazione',async({page},info)=>{
   await page.goto('http://127.0.0.1:4184/from-zero/')
   const press=async(id:string)=>{const b=page.locator(id);if(info.project.name==='touch') await b.tap();else await b.click()}
+  await press('#preciseControls summary')
   await page.locator('#pos1').fill('3')
   await press('#put');await press('#focus')
   await press('[data-tab="measure"]');await press('#meter')
@@ -70,6 +72,7 @@ test('metro agganciato alla superficie segue la caduta e segnala la cancellazion
 test('S2 unione tra superfici scelte e scollegamento esplicito',async({page},info)=>{
   await page.goto('http://127.0.0.1:4184/from-zero/')
   const press=async(id:string)=>{const b=page.locator(id);if(info.project.name==='touch') await b.tap();else await b.click()}
+  await press('#preciseControls summary')
   await press('#put');await press('#duplicate');await page.locator('#pos0').fill('1');await press('#put')
   await press('[data-tab="links"]')
   await page.locator('#bodyA').selectOption({index:0});await page.locator('#bodyB').selectOption({index:1})

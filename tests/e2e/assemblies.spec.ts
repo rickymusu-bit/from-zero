@@ -4,6 +4,7 @@ import type {Triple,Shape,Solid} from '../../src/science/solids'
 
 async function workbench(page:Page,touch:boolean) {
   await page.goto('http://127.0.0.1:4184/from-zero/')
+  await page.locator('#preciseControls summary').click()
   await expect(page.locator('#put')).toBeVisible()
   const press=async(selector:string)=>{const b=page.locator(selector);if(touch)await b.tap();else await b.click()}
   const tab=(name:string)=>press(`[data-tab="${name}"]`)
