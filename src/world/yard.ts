@@ -1,6 +1,9 @@
 import { MeshBuilder } from '@babylonjs/core/Meshes/meshBuilder'
 import { VertexBuffer } from '@babylonjs/core/Buffers/buffer'
-import { VertexData } from '@babylonjs/core/Meshes/mesh.vertexData'
+import { soil, SoilGrid } from '../science/soil'
+import { groundSurface, growthCeiling } from '../terrain/surface'
+import { GroundPressure } from '../terrain/pressure'
+import { Earthworks } from '../terrain/earthworks'
 import { Vector3 } from '@babylonjs/core/Maths/math.vector'
 import { Color3 } from '@babylonjs/core/Maths/math.color'
 import { PhysicsShapeType } from '@babylonjs/core/Physics/v2/IPhysicsEnginePlugin'
@@ -18,29 +21,26 @@ import type { appearance } from './appearance'
 
 export function createYard(scene: Scene, art: ReturnType<typeof appearance>) {
   const owner = new RigidBodies(scene)
-  const ground = MeshBuilder.CreateGround('Suolo', { width: site.size, height: site.size, subdivisions: 48 }, scene)
-  const positions = ground.getVerticesData(VertexBuffer.PositionKind)!
-  for (let i = 0; i < positions.length; i += 3) {
-    const x = positions[i], z = positions[i+2]
-    const edge = Math.max(0, Math.max(Math.abs(x), Math.abs(z)) - 7)
-    positions[i+1] = edge * edge * (0.03 + 0.014*Math.sin(x*0.9 + z))
+  const grid = new SoilGrid(site.size,(x,z)=>{
+    const edge=Math.max(0,Math.max(Math.abs(x),Math.abs(z))-7)
+    return edge**2*(0.012+0.002*Math.sin(x*0.9+z))
+  })
+  const ground=groundSurface(scene,grid,art.soil)
+  const target=site.destination, h=target.side/2
+  const corners=[[-h,-h],[h,-h],[h,h],[-h,h],[-h,-h]]
+  function border() {
+    const points: Vector3[]=[]
+    for (let k=0;k<4;k++) for (let j=0;j<12;j++) {
+      const t=j/12, x=target.x+(1-t)*corners[k][0]+t*corners[k+1][0]
+      const z=target.z+(1-t)*corners[k][1]+t*corners[k+1][1]
+      points.push(new Vector3(x,grid.surface(x,z)+0.012,z))
+    }
+    return [...points,points[0]]
   }
-  const normals: number[] = []
-  VertexData.ComputeNormals(positions, ground.getIndices()!, normals)
-  ground.setVerticesData(VertexBuffer.PositionKind, positions)
-  ground.setVerticesData(VertexBuffer.NormalKind, normals)
-  ground.refreshBoundingInfo()
-  owner.add(ground, 0, site.materials.soil.friction, PhysicsShapeType.MESH)
-  ground.material = art.soil
-  ground.receiveShadows = true
-
-  const target = site.destination
-  const h = target.side/2
-  const mark = MeshBuilder.CreateDashedLines('Zona di destinazione', {
-    points: [[-h,-h], [h,-h], [h,h], [-h,h], [-h,-h]].map(([x,z]) => new Vector3(target.x+x, 0.008, target.z+z)),
-    dashNb: 40, dashSize: 3, gapSize: 1 }, scene)
-  mark.color = Color3.FromHexString('#fff1be')
-  mark.isPickable = false
+  const mark=MeshBuilder.CreateDashedLines('Zona di destinazione',{
+    points:border(),dashNb:96,dashSize:3,gapSize:1,updatable:true},scene)
+  mark.color=Color3.FromHexString('#fff1be')
+  mark.isPickable=false
 
   const poles: ReturnType<typeof makePole>[] = []
   const pieces = initialPieces().flatMap(spec => {
@@ -73,14 +73,20 @@ export function createYard(scene: Scene, art: ReturnType<typeof appearance>) {
   })
   const solver = scene.getPhysicsEngine() as PhysicsEngine
   const connections = new Connections(scene,solver,site.ropeMeters)
+  const mobiles=[...pieces,...crew]
+  const pressure=new GroundPressure(grid,ground.bodies,mobiles)
+  const works=new Earthworks(grid,crew,solver)
+  let batchTime=0, batchSteps=0
   const monitors = pieces.map(piece => ({ piece, measure: bearingMonitor(piece) }))
   const members = new Map(poles.flatMap(pole => pole.parts.map(p => [p,pole] as const)))
   let revision = 0
   let terminal = ''
   function step(dt: number, report: (m: string) => void, pushed?: RigidPiece, pushN = 0) {
     if (terminal) return
+    works.beforeStep(dt,report)
     connections.beforeStep(dt,report)
     solverStep(scene,dt)
+    pressure.sample()
     connections.afterStep(dt,report)
     for (const pole of poles) {
       if (pole.sample(dt)?.broken) {
@@ -104,6 +110,20 @@ export function createYard(scene: Scene, art: ReturnType<typeof appearance>) {
           'Frammento schiacciato: limite del modello di frammentazione.'
       }
     }
+    batchTime+=dt
+    batchSteps++
+    if (batchTime>=soil.batch-1e-8) {
+      const ceiling=growthCeiling(grid,mobiles)
+      pressure.settle(batchTime,batchSteps)
+      works.advance(batchTime,ceiling,report)
+      grid.relax(batchTime,ceiling)
+      if (ground.flush(mobiles)) {
+        connections.updateGround(report)
+        MeshBuilder.CreateDashedLines(mark.name,{points:border(),instance:mark},scene)
+      }
+      batchTime=0
+      batchSteps=0
+    }
   }
   function nearestWorker(point: Vector3) {
     return crew.reduce((a,b) => Vector3.DistanceSquared(a.mesh.position, point) <= Vector3.DistanceSquared(b.mesh.position, point) ? a : b)
@@ -122,8 +142,8 @@ export function createYard(scene: Scene, art: ReturnType<typeof appearance>) {
     const distance = (p: RigidPiece) => Vector3.DistanceSquared(p.mesh.position, nearestWorker(p.mesh.position).mesh.position)
     return group.reduce((a,b) => distance(a) <= distance(b) ? a : b)
   }
-  return { pieces, crew, solver, surfacePoint, members, representative, connections, step,
+  return { grid, ground, pressure, works, pieces, crew, solver, surfacePoint, members, representative, connections, step,
     get revision() { return revision }, get terminal() { return terminal },
-    dispose() { connections.dispose(); poles.forEach(p => p.release()); mark.dispose(); owner.dispose() } }
+    dispose() { connections.dispose(); poles.forEach(p => p.release()); mark.dispose(); owner.dispose(); ground.dispose() } }
 }
 export type Yard = ReturnType<typeof createYard>

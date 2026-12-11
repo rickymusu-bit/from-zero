@@ -8,6 +8,7 @@ import type { Runtime } from '../physics/runtime'
 import { SimulationClock, STEP } from '../physics/clock'
 import { preparePush, applicationPoint } from '../physics/push'
 import type { ContactSelection } from '../physics/push'
+import { terrainTools } from '../ui/terrain'
 import { connectionTools } from '../ui/connections'
 import { pieceIdentity } from '../world/rigid-piece'
 import { yardHud } from '../ui/yard-hud'
@@ -61,6 +62,9 @@ export function play(runtime: Runtime, canvas: HTMLCanvasElement, ui: HTMLElemen
     select(piece,hit.hitPointWorld)
     refresh()
   }, feedback)
+  const earth=terrainTools(ui.querySelector('.site-tools')!,scene,()=>yard,()=>selection.piece,()=>{
+    push=undefined; applied=undefined; hud.push.disabled=false
+  },feedback)
   let inventoryRevision = -1
   function inventory() {
     if (inventoryRevision === yard.revision) return
@@ -93,6 +97,7 @@ export function play(runtime: Runtime, canvas: HTMLCanvasElement, ui: HTMLElemen
   function refresh() {
     inventory()
     tools.refresh()
+    earth.refresh()
     const { piece } = selection
     hud.time.textContent = format(clock.ticks * STEP, 3) + ' s'
     hud.mode.textContent = clock.running ? 'In corso' : 'In pausa'
@@ -129,6 +134,7 @@ export function play(runtime: Runtime, canvas: HTMLCanvasElement, ui: HTMLElemen
   const pointer = scene.onPointerObservable.add(() => {
     const pick = scene.pick(scene.pointerX, scene.pointerY)
     const piece = yard.pieces.find(p => p.mesh === pick?.pickedMesh)
+    if (pick?.pickedPoint && pick.pickedMesh?.name==='Suolo') earth.pick(pick.pickedPoint.x,pick.pickedPoint.z)
     if (piece && pick?.pickedPoint) { select(piece, pick.pickedPoint); refresh() }
   }, PointerEventTypes.POINTERTAP)
   hud.play.onclick = () => { clock.running = !clock.running; refresh() }
@@ -136,6 +142,7 @@ export function play(runtime: Runtime, canvas: HTMLCanvasElement, ui: HTMLElemen
   hud.vectors.onchange = refresh
   hud.push.onclick = () => {
     push = preparePush(yard, selection)
+    if (push && yard.works.order && yard.crew[yard.works.order.worker].mesh.name===push.worker) yard.works.stop()
     hud.push.disabled = Boolean(push)
     hud.feedback.textContent = !push ? 'Punto fuori portata o coperto. Scegli un lato vicino a un lavoratore.' :
       clock.running ? push.worker + ' pronto.' : push.worker + ' pronto. Avvia o esegui un passo.'
@@ -151,6 +158,7 @@ export function play(runtime: Runtime, canvas: HTMLCanvasElement, ui: HTMLElemen
     inventoryRevision = -1
     tools.reset()
     bind()
+    earth.reset()
     view.home()
     refresh()
   }
@@ -161,6 +169,7 @@ export function play(runtime: Runtime, canvas: HTMLCanvasElement, ui: HTMLElemen
     if (clock.ticks !== before) refresh()
   })
   return () => {
+    earth.dispose()
     scene.onPointerObservable.remove(pointer)
     yard.dispose()
     runtime.dispose()

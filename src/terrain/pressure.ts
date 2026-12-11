@@ -1,5 +1,6 @@
 import { VertexBuffer } from '@babylonjs/core/Buffers/buffer'
 import { Vector3 } from '@babylonjs/core/Maths/math.vector'
+import type { HavokPlugin } from '@babylonjs/core/Physics/v2/Plugins/havokPlugin'
 import type { PhysicsBody } from '@babylonjs/core/Physics/v2/physicsBody'
 import { soil, SoilGrid } from '../science/soil'
 import type { Mobile } from './surface'
@@ -47,25 +48,40 @@ function contactPatch(grid: SoilGrid, mobile: Mobile, point: Vector3) {
   return {patch,area}
 }
 
+interface Contact {
+  mobile: Mobile
+  impulse: number
+  steps: number
+  currentImpulse: number
+  previous: boolean
+  seen: boolean
+  point: Vector3
+  last?: { force: number; patch: Map<number,number>; area: number }
+}
 export class GroundPressure {
-  private contacts: {mobile: Mobile; impulse: number; steps: number; seen: boolean; point: Vector3}[]=[]
+  private contacts: Contact[]=[]
   readonly readings = new Map<number,number>()
   constructor(private grid: SoilGrid, ground: Set<PhysicsBody>, mobiles: readonly Mobile[]) {
     for (const mobile of mobiles) {
-      const contact={mobile,impulse:0,steps:0,seen:false,point:Vector3.Zero()}
+      const contact={mobile,impulse:0,steps:0,currentImpulse:0,previous:false,seen:false,point:Vector3.Zero()}
       this.contacts.push(contact)
       mobile.body.setCollisionCallbackEnabled(true)
       mobile.body.getCollisionObservable().add(e=>{
         if (!ground.has(e.collidedAgainst) || !e.point || !e.normal) return
         contact.seen=true
         contact.point.copyFrom(e.point)
-        contact.impulse+=Math.abs(e.impulse*e.normal.y)
+        contact.currentImpulse+=Math.abs(e.impulse*e.normal.y)
       })
     }
   }
   sample() {
     for (const c of this.contacts) {
-      if (c.seen) c.steps++
+      if (c.seen && c.previous) {
+        c.steps++
+        c.impulse+=c.currentImpulse
+      }
+      c.previous=c.seen
+      c.currentImpulse=0
       c.seen=false
     }
   }
@@ -74,8 +90,14 @@ export class GroundPressure {
     const forces=new Map<number,number>()
     for (const c of this.contacts) {
       if (c.steps>=steps*0.7 && c.impulse>0) {
-        const {patch,area}=contactPatch(this.grid,c.mobile,c.point)
-        const force=c.impulse/dt
+        c.last={...contactPatch(this.grid,c.mobile,c.point),force:c.impulse/(dt*c.steps/steps)}
+      } else {
+        const native=(c.mobile.mesh.getScene().getPhysicsEngine()!.getPhysicsPlugin() as HavokPlugin)._hknp
+        const asleep=native.HP_Body_GetActivationState(c.mobile.body._pluginData.hpBodyId)[1]===native.ActivationState.INACTIVE
+        if (!asleep) c.last=undefined
+      }
+      if (c.last) {
+        const {patch,area,force}=c.last
         for (const [i,a] of patch) {
           // Spread a broad footing over its actual area. Resolve a narrow foot
           // within the column using its local contact stress (bounded to one cell).

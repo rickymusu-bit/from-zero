@@ -112,14 +112,27 @@ export class Connections {
     this.links.delete(id)
   }
 
+  // A soil rebuild can obstruct a span even while its endpoints are stationary.
+  updateGround(report: (message: string) => void) {
+    for (const link of this.links.values()) {
+      if (link.joint) continue
+      if (validPath(ropeEyes(link.nodes),this.solver)) this.draw(link)
+      else this.obstructed(link,report)
+    }
+  }
+
+  private obstructed(link: Link,report: (message: string) => void) {
+    this.release(link.id)
+    report(`Corda ${link.id} rilasciata: percorso ostruito.`)
+  }
+
   beforeStep(dt: number, report: (message: string) => void) {
     this.loads.clear()
     for (const link of this.links.values()) {
       if (link.joint) continue
       const eyes = ropeEyes(link.nodes)
       if (!validPath(eyes,this.solver)) {
-        this.release(link.id)
-        report(`Corda ${link.id} rilasciata: percorso ostruito.`)
+        this.obstructed(link,report)
         continue
       }
       const k = ropeKinematics(link.nodes,eyes)
@@ -153,8 +166,7 @@ export class Connections {
   afterStep(dt: number, report: (message: string) => void) {
     for (const link of this.links.values()) {
       if (!link.joint && !validPath(ropeEyes(link.nodes),this.solver)) {
-        this.release(link.id)
-        report(`Corda ${link.id} rilasciata: percorso ostruito.`)
+        this.obstructed(link,report)
         continue
       }
       if (link.joint) {

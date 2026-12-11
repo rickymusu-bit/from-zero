@@ -26,6 +26,7 @@ export function appearance(scene: Scene) {
       ctx.fillRect(random()*256, random()*256, 1+random()*3, grain ? 4+random()*28 : 1+random()*3)
     }
     texture.update()
+    texture.wrapU = texture.wrapV = DynamicTexture.WRAP_ADDRESSMODE
     texture.uScale = texture.vScale = repeat
     m.diffuseTexture = texture
     return m

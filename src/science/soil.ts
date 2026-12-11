@@ -114,7 +114,14 @@ export class SoilGrid {
       if (excess<0.0001) continue
       const from=diff>0?i:j, to=from===i?j:i
       const volume = Math.min(excess/(1/this.area[i]+1/this.area[j]),soil.slideRate*dt*Math.min(this.area[i],this.area[j]))
-      if (!this.transfer(from,to,volume,ceiling(to)) && this.mass[from]>0) this.unstable.add(i)
+      // Mixing in a column changes its centre of mass. Bound gravitational work
+      // before a spontaneous slide, also when the two bulk densities differ.
+      const move=Math.min(volume,this.volume[from],Math.max(0,ceiling(to)-this.height(to))*this.area[to])
+      const kg=move*this.density(from)
+      const energyDeltaOverG=kg*(this.base[to]-this.base[from]+(this.volume[to]/this.area[to]-this.volume[from]/this.area[from])/2)
+        +move/2*((this.mass[to]+kg)/this.area[to]-(this.mass[from]-kg)/this.area[from])
+      if (energyDeltaOverG>1e-10) continue
+      if (!this.transfer(from,to,move) && this.mass[from]>0) this.unstable.add(i)
     }
   }
 }

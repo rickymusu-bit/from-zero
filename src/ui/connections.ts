@@ -7,7 +7,7 @@ const metric = (n: number) => n.toLocaleString('it-IT',{maximumFractionDigits:2}
 export function connectionTools(root: HTMLElement, selection: () => ContactSelection, network: () => Connections,
   top: () => void, feedback: (message: string) => void) {
   const panel = document.createElement('details')
-  panel.className = 'rigging panel'
+  panel.name = 'attrezzi'
   panel.innerHTML = `<summary>Corde e legature</summary><div class="rig-controls">
     <label>Collegamento<select class="kind"><option value="rope">Corda con rinvii</option><option value="lashing">Legatura tra pali</option></select></label>
     <div class="rig-actions"><button class="top">Punto superiore</button><button class="add">Aggiungi punto</button></div>
@@ -17,7 +17,7 @@ export function connectionTools(root: HTMLElement, selection: () => ContactSelec
     <label>Collegamenti attivi<select class="active"></select></label>
     <small class="reading"></small><div class="rig-actions"><button class="untie">Slega</button><button class="cut">Taglia a metà</button><button class="splice">Giunta spezzoni</button></div>
     <small class="stock"></small></div>`
-  root.append(panel)
+  root.querySelector('.site-tools')!.append(panel)
   const el = <T extends HTMLElement>(name: string) => panel.querySelector<T>('.'+name)!
   const kind = el<HTMLSelectElement>('kind')
   const active = el<HTMLSelectElement>('active')

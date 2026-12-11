@@ -8,6 +8,7 @@ export function yardHud(root: HTMLElement) {
       <h1>Metti in piedi il monolite</h1>
       <div class="inventory"><span>4 lavoratori</span><span id="wood-stock">${entries.length-1} pali</span><span id="rope-stock">${site.ropeMeters} m di corda</span></div>
     </header>
+    <div class="site-tools panel"></div>
     <aside class="inspector panel" aria-label="Ispezione">
       <label for="piece">Oggetto selezionato</label>
       <select id="piece"></select>
