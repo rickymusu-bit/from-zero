@@ -1,7 +1,7 @@
 import { expect,test } from '@playwright/test'
 import type { Page } from '@playwright/test'
 
-const entry='http://127.0.0.1:4184/from-zero/'
+const entry=process.env.SANDBOX_PREVIEW_URL??'http://127.0.0.1:4184/from-zero/'
 const xy=(page:Page,x:number,y:number)=>{
   const size=page.viewportSize()!
   return {x:Math.round(x*size.width),y:Math.round(y*size.height)}
@@ -84,7 +84,8 @@ test('S5 cielo, tre superfici e fondo scavato cambiano nei pixel della vista',as
 
 test('S5 giunto contestuale fra due pezzi dalla vista',async({page},info)=>{
   const touch=info.project.name==='touch'
-  const tap=(x:number,y:number)=>touch?page.touchscreen.tap(x,y):page.mouse.click(x,y)
+  const world=page.locator('#world')
+  const tap=(x:number,y:number)=>touch?world.tap({position:{x,y}}):world.click({position:{x,y}})
   await page.goto(entry);await page.locator('#newPiece').waitFor()
   const target=xy(page,.72,.44),source=xy(page,.36,.46)
   await tap(target.x,target.y);await expect(page.locator('#selection option')).toHaveCount(2)
