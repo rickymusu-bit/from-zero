@@ -206,3 +206,21 @@ Il banco del giunto applica 8 N eccentrici mentre i due pezzi poggiano sul suolo
 Il ciclo chiuso di quattro cubi con quattro vincoli ideali ha mostrato una deriva massima di 0,105 mm a 60 Hz e 0,026 mm a 120 Hz in 10 s. Il banco S2 isolato prima di aggiungere il ciclo misurava 90,000 N·m nel legno; nel banco completo la differenza dal riferimento sale a circa l’8%. La risoluzione dei vincoli è sensibile all’ordine e alla storia del mondo.
 
 **Esito S2.** Typecheck, lint e build riusciti, 16 unitari, 21 test fisici e 20 test end-to-end superati. L’interfaccia su desktop e touch ha creato l’unione, richiesto lo scollegamento prima della cancellazione e rilasciato il giunto.
+
+**Deploy S2.** Sorgenti `b279a84`, Pages `748b60a`. Verificati homepage, HTML, entry point JavaScript e WASM pubblici. [Apri S2](https://rickymusu-bit.github.io/from-zero/milestones/s2/)
+
+## S3 · Terreno interattivo
+
+| Prova | 60 Hz | 120 Hz |
+|---|---:|---:|
+| Scavo su raggio 1 m a profondità 0,35 m | 1.715 kg | 1.715 kg |
+| Riporto / trasferimento per livellamento | 176,719 / 103,065 kg | 176,719 / 103,065 kg |
+| Residuo del bilancio colonne + deposito | −3,5 × 10⁻¹⁰ kg | −3,5 × 10⁻¹⁰ kg |
+| Differenza fra raycast e nuova superficie in pausa | 0,391 mm | 0,391 mm |
+| Caduta del blocco dopo rimozione dell’appoggio | 0,350 m | 0,350 m |
+| Abbassamento della sabbia al centro sotto 1.000 kg dopo 3 s | 49,97 mm | 46,61 mm |
+| Abbassamento di terra compatta e roccia al centro | 0 mm | 0 mm |
+
+Il blocco da 1.000 kg ha base 0,50 × 0,50 m, altezza 1,53846 m e densità 2.600 kg/m³. Lo stesso blocco resta a Y = 0,769 m sulla terra compatta e a Y = 0,751/0,756 m sulla sabbia: l’appoggio residuo coinvolge più colonne. Scavo sulla roccia e deposito nello spazio occupato respinti a entrambe le frequenze. Il livellamento trasferisce terra all’interno dell’area e lascia invariato il deposito. Riproduzione con `npm run test:physics -- --grep S3`.
+
+**Esito S3.** Typecheck, lint e build riusciti, 16 unitari, 23 test fisici e 22 test end-to-end superati. Scelta del punto dalla vista, scavo, riporto e rifiuto della roccia provati con mouse e con tocco.
