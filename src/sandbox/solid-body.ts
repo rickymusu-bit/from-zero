@@ -40,9 +40,10 @@ export function overlaps(scene:Scene,solid:SolidBody) {
     ignoreBody:solid.body,maxDistance:0,shouldHitTriggers:false},new ProximityCastResult(),result)
   return result.hasHit && result.hitDistance < -.002
 }
-export function airImpulse(p:Part,mass:number,volume:number,v:Vector3,rotation:Quaternion,dt:number) {
+export function airImpulse(p:Part,mass:number,volume:number,v:Vector3,rotation:Quaternion,dt:number,buoyancyInSolver=false) {
   const speed=v.length()
-  const impulse = new Vector3(0,1.225*volume*9.81*dt,0)
+  const impulse = new Vector3(0,buoyancyInSolver?0:1.225*volume*9.81*dt,0)
+  if(buoyancyInSolver&&speed<.02)return impulse
   if (speed>0) {
     const n = v.scale(1/speed).applyRotationQuaternion(rotation.conjugate())
     const area = projectedArea(p.shape,p.size,n)
@@ -52,7 +53,7 @@ export function airImpulse(p:Part,mass:number,volume:number,v:Vector3,rotation:Q
   }
   return impulse
 }
-export function atmosphere(s:SolidBody,dt:number) {
-  const impulse=airImpulse(s.p,s.mass,s.volume,s.body.getLinearVelocity(),s.mesh.rotationQuaternion!,dt)
-  s.body.applyImpulse(impulse,s.mesh.position)
+export function atmosphere(s:SolidBody,dt:number,buoyancyInSolver=false) {
+  const impulse=airImpulse(s.p,s.mass,s.volume,s.body.getLinearVelocity(),s.mesh.rotationQuaternion!,dt,buoyancyInSolver)
+  if(impulse.lengthSquared()>0)s.body.applyImpulse(impulse,s.mesh.position)
 }

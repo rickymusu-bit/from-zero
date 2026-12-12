@@ -3,13 +3,14 @@ import type { Scene } from '@babylonjs/core/scene'
 import type { Link,Part } from './project'
 import type { SandboxWorld } from './world'
 import type { TransformTool } from './transform-gesture'
+import { axisGuideMarkup, drawAxisGuides } from './axis-guides'
 import type { Triple } from '../science/solids'
 
 const names={move:'Sposta',turn:'Ruota',size:'Dimensioni',link:'Collega'}
 type Tool=keyof typeof names
-export const contextPanel=`<div id="sizeFrame" hidden aria-label="Maniglie di ridimensionamento">
+export const contextPanel=`<div id="pieceOverlay">${axisGuideMarkup}<div id="sizeFrame" hidden aria-label="Maniglie di ridimensionamento">
   ${['alto a sinistra','alto a destra','basso a sinistra','basso a destra'].map((name,i)=>
-    `<span data-corner="${i}" title="Ridimensiona da ${name}"></span>`).join('')}</div>
+    `<span data-corner="${i}" title="Ridimensiona da ${name}"></span>`).join('')}</div></div>
   <section id="pieceTools" hidden aria-label="Modifica pezzo selezionato">
   <div class="context-actions">${Object.entries(names).map(([id,name])=>`<button data-piece="${id}" aria-pressed="false">${name}</button>`).join('')}
     <button id="copyPiece">Duplica</button><button id="removePiece">Elimina</button></div>
@@ -20,10 +21,11 @@ export const contextPanel=`<div id="sizeFrame" hidden aria-label="Maniglie di ri
     <small id="pieceHint"></small>
   </div></section>`
 
-export function pieceEditor(ui:HTMLElement,scene:Scene,world:SandboxWorld,current:()=>Part|undefined,
+export function pieceEditor(ui:HTMLElement,canvas:HTMLCanvasElement,scene:Scene,world:SandboxWorld,current:()=>Part|undefined,
   changed:()=>void) {
   const byId=<T extends HTMLElement=HTMLElement>(id:string)=>ui.querySelector<T>('#'+id)!
   const box=byId('pieceTools'),form=byId('pieceForm'),axes=byId('gestureAxes'),frame=byId('sizeFrame')
+  const guides=ui.querySelector<SVGSVGElement>('#pieceGuides')!
   const kind=byId<HTMLSelectElement>('pieceKind'),jointAxis=byId<HTMLSelectElement>('pieceAxis')
   let tool:Tool|undefined,axis:number|null=null,visible=false
   const transform=():TransformTool|undefined=>tool&&tool!=='link'?{mode:tool,axis}:undefined
@@ -60,36 +62,24 @@ export function pieceEditor(ui:HTMLElement,scene:Scene,world:SandboxWorld,curren
   function position(){
     const part=current(),mesh=part&&world.parts.get(part.id)?.mesh
     box.hidden=!visible||!mesh;frame.hidden=box.hidden||tool!=='size'
+    const active=transform()
+    guides.toggleAttribute('hidden',box.hidden||!active)
     if(box.hidden||!mesh)return
-    const camera=scene.activeCamera!,engine=scene.getEngine(),rect=ui.getBoundingClientRect()
+    const camera=scene.activeCamera!,engine=scene.getEngine(),rect=canvas.getBoundingClientRect()
     const w=engine.getRenderWidth(),h=engine.getRenderHeight(),viewport=camera.viewport.toGlobal(w,h)
     const project=(point:Vector3)=>Vector3.Project(point,Matrix.IdentityReadOnly,scene.getTransformMatrix(),viewport)
     const center=project(mesh.position)
-    if(center.z<0||center.z>1){box.hidden=frame.hidden=true;return}
+    if(center.z<0||center.z>1){frame.hidden=true;guides.setAttribute('hidden','');return}
     const x=center.x*rect.width/w,y=center.y*rect.height/h
-    let upper=y-35,lower=y+35
+    if(active)drawAxisGuides(guides,scene,mesh,active,canvas)
     if(!frame.hidden){
       mesh.computeWorldMatrix(true)
       const points=mesh.getBoundingInfo().boundingBox.vectorsWorld.map(project)
       const xs=points.map(p=>p.x*rect.width/w),ys=points.map(p=>p.y*rect.height/h)
       const left=Math.min(x-22,...xs)-4,right=Math.max(x+22,...xs)+4
-      upper=Math.min(y-22,...ys)-4;lower=Math.max(y+22,...ys)+4
+      const upper=Math.min(y-22,...ys)-4,lower=Math.max(y+22,...ys)+4
       Object.assign(frame.style,{left:left+'px',top:upper+'px',width:right-left+'px',height:lower-upper+'px'})
-      upper-=17;lower+=17
     }
-    const aside=ui.querySelector('aside')!,mobile=matchMedia('(max-width:680px)').matches
-    const left=aside.hidden||mobile?6:aside.getBoundingClientRect().right+6
-    const top=ui.querySelector('header')!.getBoundingClientRect().bottom+4
-    const bottom=(mobile&&!aside.hidden?aside:ui.querySelector('footer')!).getBoundingClientRect().top-4
-    // Keep the second part visible while the user picks a face on a phone.
-    if(mobile&&tool==='link'&&aside.hidden){
-      box.style.left=Math.max(6,(rect.width-box.offsetWidth)/2)+'px'
-      box.style.top=Math.max(top,bottom-box.offsetHeight)+'px'
-      return
-    }
-    box.style.left=Math.max(left,Math.min(x-box.offsetWidth/2,rect.width-box.offsetWidth-6))+'px'
-    const above=upper-box.offsetHeight
-    box.style.top=Math.max(top,Math.min(above>=top?above:lower,bottom-box.offsetHeight))+'px'
   }
   return {position,show,transform,setVisible(v:boolean){visible=v;if(!v)show();position()},
     link:()=>{if(tool!=='link')return

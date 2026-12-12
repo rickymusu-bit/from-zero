@@ -17,6 +17,8 @@ import { solverStep } from '../physics/step'
 import { airImpulse, atmosphere, overlaps, solidBody } from './solid-body'
 import type { SolidBody } from './solid-body'
 import { capacity } from './persistence'
+import { idealGround } from './ideal-ground'
+import { lowestOffset } from './surface-snap'
 import { tuple } from './structure'
 import { validatePart } from './project'
 import { beamAxis, splitBeam, connect, contactDamage, surfaceError, toWorld } from './structure'
@@ -42,10 +44,15 @@ export class SandboxWorld {
   private batch=0
   private batchSteps=0
   readonly ground
-  private readonly lines
+  private readonly lines?
   private readonly coordinates:Vector3[][]=[]
 
-  constructor(readonly scene: Scene, soil: Material, readonly finishes?: Record<Part['material'],Material>) {
+  constructor(readonly scene: Scene, soil: Material, readonly finishes?: Record<Part['material'],Material>,
+    readonly flat = false) {
+    if(flat) {
+      this.ground = idealGround(scene, soil)
+      return
+    }
     this.ground = groundSurface(scene, this.grid, soil, true)
     const lines = this.coordinates
     const point = (x: number, z: number) => new Vector3(x, this.grid.surface(x,z) + .008, z)
@@ -64,7 +71,7 @@ export class SandboxWorld {
   }
 
   flushGround() {
-    if(!this.grid.changed.size)return 0
+    if(!this.lines||!this.grid.changed.size)return 0
     const count=this.ground.flush([...this.parts.values()])
     for(const line of this.coordinates) for(const p of line) p.y=this.grid.height(this.grid.index(p.x,p.z))+.008
     MeshBuilder.CreateLineSystem('Griglia metrica',{lines:this.coordinates,instance:this.lines},this.scene)
@@ -77,8 +84,12 @@ export class SandboxWorld {
     return kg
   }
 
+  surfaceHeight(x:number,z:number) {
+    return this.flat ? 0 : this.grid.surface(x,z)
+  }
+
   seatOnGround(p:Part,x:number,z:number):Part {
-    const y=this.grid.surface(x,z)
+    const y=this.surfaceHeight(x,z)
     const next={...p,position:[x,y,z] as Part['position']}
     validatePart(next,[...this.parts.values()].map(s=>s.p))
     // Use the very same collider as the final piece. Its temporary body stays
@@ -107,8 +118,8 @@ export class SandboxWorld {
     const existing=[...this.parts.values()].map(s=>s.p).filter(other=>other.id!==p.id)
     validatePart(p,existing)
     capacity([...existing,p])
-    if(check && p.position[1]<this.grid.surface(p.position[0],p.position[2])-.002)
-      throw Error('Il centro del pezzo si trova sotto la superficie del terreno.')
+    if(check && (this.flat?p.position[1]+lowestOffset(p):p.position[1])<this.surfaceHeight(p.position[0],p.position[2])-.002)
+      throw Error('Il pezzo si trova sotto la superficie del terreno.')
     const previous = this.parts.get(p.id)?.p
     this.remove(p.id)
     const s = solidBody(this.scene,p)
@@ -133,7 +144,7 @@ export class SandboxWorld {
   private ropeClear=(a:Vector3,b:Vector3,r:number)=>{
     const dir=b.subtract(a).normalize().scale(r+.001)
     return clearSpan(this.scene.getPhysicsEngine() as PhysicsEngine,a.add(dir),b.subtract(dir),
-      (p,q)=>this.grid.clearsSpan(p,q,r-.001))
+      (p,q)=>this.flat?Math.min(p.y,q.y)>=r-.001:this.grid.clearsSpan(p,q,r-.001))
   }
   validateLink(l:Link) {
     const a=this.parts.get(l.a.part),b=this.parts.get(l.b.part)
@@ -176,7 +187,7 @@ export class SandboxWorld {
       return {part:solid.p.id,point:tuple(local)}
     }
     const links=(original.links??[]).filter(l=>!this.joints.get(l.id)?.broken).map(l=>({...l,a:remap(l.a),b:remap(l.b)}))
-    return {...original,parts,links,ground:this.earth.snapshot()}
+    return {...original,parts,links,ground:this.flat?undefined:this.earth.snapshot()}
   }
   begin() {
     if(this.started)return
@@ -195,7 +206,10 @@ export class SandboxWorld {
       for(const half of beam.parts)this.beamMembers.set(half.p.id,beam)
       this.remove(s.p.id)
     }
-    if(this.grid.kind!=='rock') this.pressure=new GroundPressure(this.grid,this.ground.bodies,[...this.parts.values()])
+    if(this.flat&&this.air) for(const s of this.parts.values()) {
+      s.body.setGravityFactor(1-1.225*s.volume/s.mass)
+    }
+    if(!this.flat&&this.grid.kind!=='rock') this.pressure=new GroundPressure(this.grid,this.ground.bodies,[...this.parts.values()])
     for(const l of this.links) this.joints.set(l.id,connect(l,this.bind(l.a)!,this.bind(l.b)!,this.ropeClear))
   }
   private release() {
@@ -208,7 +222,7 @@ export class SandboxWorld {
     this.release()
     this.links=project.links??[]
     for (const id of this.parts.keys()) this.remove(id)
-    this.earth.restore(project.ground);this.flushGround()
+    if(!this.flat){this.earth.restore(project.ground);this.flushGround()}
     this.air=project.air
     for (const p of project.parts) this.put(p,false)
   }
@@ -222,13 +236,15 @@ export class SandboxWorld {
     for(const j of this.joints.values()) j.apply(dt)
     if(this.air) for(const s of this.parts.values()) {
       const beam=this.beamMembers.get(s.p.id)
-      if(!beam||beam.broken) {atmosphere(s,dt);continue}
+      if(!beam||beam.broken) {atmosphere(s,dt,this.flat);continue}
       const [a,b]=beam.parts
       if(s!==a)continue
       // Equal halves receive half the net translational impulse at their centres.
       const v=Vector3.Center(a.body.getLinearVelocity(),b.body.getLinearVelocity())
-      const half=airImpulse(beam.p,2*a.mass,2*a.volume,v,a.mesh.rotationQuaternion!,dt).scale(.5)
-      a.body.applyImpulse(half,a.mesh.position);b.body.applyImpulse(half,b.mesh.position)
+      const half=airImpulse(beam.p,2*a.mass,2*a.volume,v,a.mesh.rotationQuaternion!,dt,this.flat).scale(.5)
+      if(half.lengthSquared()>0){
+        a.body.applyImpulse(half,a.mesh.position);b.body.applyImpulse(half,b.mesh.position)
+      }
     }
     solverStep(this.scene, dt)
     for(const b of this.beams.values()) b.sample(dt)
@@ -245,7 +261,7 @@ export class SandboxWorld {
   dispose() {
     this.release()
     for (const id of this.parts.keys()) this.remove(id)
-    this.lines.dispose()
+    this.lines?.dispose()
     this.ground.dispose()
   }
 }

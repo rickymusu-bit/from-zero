@@ -41,4 +41,30 @@ try { world.put({...original.p,size:[0,1,1]}) } catch { invalidSize=true }
 try { world.put({...original.p,id:'sepolto',position:[10,.5,0]}) } catch {buried=true}
 const rejected={collision,invalidSize,buried,count:world.parts.size,y:world.parts.get('bloc')!.mesh.position.y}
 world.dispose();runtime.dispose()
-document.querySelector('output')!.textContent=JSON.stringify({dt,vacuum,air,ramp,rejected})
+const idealRuntime=await createRuntime(document.querySelector('canvas')!)
+idealRuntime.scene.getPhysicsEngine()!.setTimeStep(dt)
+const flat=new SandboxWorld(idealRuntime.scene,new StandardMaterial('Piano',idealRuntime.scene),undefined,true)
+function resting(air:boolean) {
+  flat.restore({version:1,parts:[],air})
+  flat.put({...common,id:'blocco',size:[1,1,1],position:[25,4,0],angles:[0,0,9]})
+  flat.put({...common,id:'trave',size:[3,.2,.3],position:[25,5,3],angles:[0,0,12]})
+  let earlyY=0
+  let drift=0, linear=0, angular=0, lowest=100
+  const samples=new Map<string,Vector3>()
+  for(let i=1;i<=5/dt;i++){
+    flat.step(dt)
+    if(i===Math.round(.25/dt))earlyY=flat.parts.get('blocco')!.mesh.position.y
+    if(i<Math.round(3/dt))continue
+    for(const [id,s] of flat.parts) {
+      if(!samples.has(id))samples.set(id,s.mesh.position.clone())
+      drift=Math.max(drift,Vector3.Distance(samples.get(id)!,s.mesh.position))
+      linear=Math.max(linear,s.body.getLinearVelocity().length())
+      angular=Math.max(angular,s.body.getAngularVelocity().length())
+      lowest=Math.min(lowest,s.mesh.position.y)
+    }
+  }
+  return {earlyY,drift,linear,angular,lowest}
+}
+const support={air:resting(true),vacuum:resting(false)}
+flat.dispose();idealRuntime.dispose()
+document.querySelector('output')!.textContent=JSON.stringify({dt,vacuum,air,ramp,rejected,support})

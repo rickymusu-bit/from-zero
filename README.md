@@ -4,11 +4,11 @@
 
 Anteprime precedenti della sandbox · [S0](https://rickymusu-bit.github.io/from-zero/milestones/s0/) · [S1](https://rickymusu-bit.github.io/from-zero/milestones/s1/) · [S2](https://rickymusu-bit.github.io/from-zero/milestones/s2/) · [S3](https://rickymusu-bit.github.io/from-zero/milestones/s3/) · [S4](https://rickymusu-bit.github.io/from-zero/milestones/s4/) · [S5](https://rickymusu-bit.github.io/from-zero/milestones/s5/) · [S6](https://rickymusu-bit.github.io/from-zero/milestones/s6/)
 
-Prototipo 3D a scala metrica. Il branch `prototype/physics-sandbox` segue il [piano S0–S4](docs/physics-sandbox-plan.md). La vista iniziale apre il terreno vuoto. Trascina sullo spazio libero per orbitare, usa la rotella o due dita per lo zoom, il tasto destro o due dita per spostare il centro. **Passo singolo** avanza di 1/60 s. **Ripristina** torna alla configurazione di costruzione.
+Prototipo 3D a scala metrica. Il branch `prototype/physics-sandbox` segue il [piano S0–S4](docs/physics-sandbox-plan.md). La vista iniziale apre un piano d’appoggio fisso a quota zero. Trascina sullo spazio libero per orbitare, usa la rotella o due dita per lo zoom, il tasto destro o due dita per spostare il centro. **Passo singolo** avanza di 1/60 s. **Ripristina** torna alla configurazione di costruzione.
 
 In **Solidi** scegli **Legno** e **Parallelepipedo**, poi tocca il terreno. Appare subito un pezzo di legno opaco. Tocca il pezzo per selezionarlo. Trascinalo per spostarlo sul piano orizzontale. Il trascinamento iniziato sul terreno libero ruota la vista.
 
-Vicino al pezzo trovi **Sposta**, **Ruota**, **Dimensioni**, **Collega**, **Duplica** ed **Elimina**. Seleziona uno dei primi tre strumenti e trascina nella vista. La camera si blocca automaticamente. Il pulsante con il lucchetto permette anche di bloccare o sbloccare la vista a mano.
+Nella barra sotto la vista 3D trovi **Sposta**, **Ruota**, **Dimensioni**, **Collega**, **Duplica** ed **Elimina**. Seleziona uno dei primi tre strumenti e trascina nella vista. La camera si blocca automaticamente. Il pulsante con il lucchetto permette anche di bloccare o sbloccare la vista a mano. Le guide colorate mostrano gli assi X, Y e Z del mondo. In **Dimensioni** seguono l’orientamento del pezzo.
 
 - **Sposta**. Un dito muove il pezzo lateralmente e in altezza. Due dita trascinate insieme avanti o indietro regolano la profondità. I tasti **X**, **Y** e **Z** limitano il movimento a un asse del mondo.
 - **Ruota**. Trascina un dito per inclinare e girare il pezzo. Torci due dita per ruotarlo attorno alla direzione di vista. Puoi anche scegliere un asse.
@@ -16,11 +16,11 @@ Vicino al pezzo trovi **Sposta**, **Ruota**, **Dimensioni**, **Collega**, **Dupl
 
 Il rilascio conferma il gesto. Con un asse selezionato, un trascinamento a destra o in alto aumenta il valore. **Duplica** crea e seleziona una copia libera accanto al pezzo. **Elimina** rimuove il pezzo selezionato. In **Progetto** trovi **Annulla** e **Ripeti**. Per impostare valori esatti apri **Strumenti → Solidi → Editor numerico e maniglie**.
 
-Con **Collega**, scegli il tipo di giunto e tocca la faccia del secondo pezzo. Sul telefono le opzioni del collegamento si spostano sopra la barra inferiore per lasciare visibile la scena. Unione rigida e cerniera accostano il primo pezzo alla faccia scelta. La corda lega le due superfici rivolte l’una verso l’altra e conserva le posizioni dei pezzi. Il pannello **Giunti** consente anche di scegliere liberamente entrambi gli attacchi, l’asse della cerniera, il lasco e il diametro della corda.
+Con **Collega**, scegli il tipo di giunto e tocca la faccia del secondo pezzo. Le opzioni del collegamento compaiono nella stessa barra. Unione rigida e cerniera accostano il primo pezzo alla faccia scelta. La corda lega le due superfici rivolte l’una verso l’altra e conserva le posizioni dei pezzi. Il pannello **Giunti** consente anche di scegliere liberamente entrambi gli attacchi, l’asse della cerniera, il lasco e il diametro della corda.
 
 **Editor numerico e maniglie** contiene pose assolute, snap, duplicazione e cancellazione. **Misure** contiene metro, goniometro e cronometro. Il pulsante **Strumenti** richiude il pannello per liberare la vista sul telefono.
 
-In **Terreno** scegli il suolo e un’area circolare con raggio e profondità. Lo scavo alimenta il deposito virtuale; il riporto ne utilizza i chilogrammi disponibili. La quota e la massa del deposito sono visibili sotto i comandi.
+Per costruire una rampa, crea un parallelepipedo in legno o roccia, ridimensionalo e inclinalo fino a farlo poggiare sul piano. Il piano d’appoggio ha attrito, resta a quota zero e prosegue fino all’orizzonte visibile.
 
 In **Forza** scegli il pezzo e il punto di applicazione, indica la direzione nel mondo e l’intensità in newton. Usa **Applica forza** e **Interrompi forza** durante la prova, anche per preparare un passo singolo in pausa. **Misure del solver** mostra pose e velocità. Il goniometro in **Misure** usa tre punti: il secondo è il vertice.
 

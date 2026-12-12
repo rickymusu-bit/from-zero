@@ -16,4 +16,11 @@ for(const dt of [1/60,1/120]) test('S1 caduta, atmosfera, terreno e disco a '+1/
   expect(d.ramp.discX).toBeLessThan(4.8)
   expect(d.rejected).toEqual({collision:true,invalidSize:true,buried:true,count:1,y:2})
   expect(d.ramp.omega).toBeGreaterThan(1)
+  for(const sample of [d.support.air,d.support.vacuum]){
+    expect(sample.earlyY).toBeLessThan(3.8)
+    expect(sample.lowest).toBeGreaterThan(.09)
+    expect(sample.drift).toBeLessThan(.001)
+    expect(sample.linear).toBeLessThan(.005)
+    expect(sample.angular).toBeLessThan(.01)
+  }
 })

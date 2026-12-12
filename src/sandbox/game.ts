@@ -18,7 +18,6 @@ import type { Part, Project } from './project'
 import { meshFor } from './solid-body'
 import { anchorAt, Measurements, Stopwatch } from './measures'
 import type { Anchor } from './measures'
-import { terrainPanel, terrainTools } from './terrain-panel'
 import { linkPanel, linkTools } from './links'
 import { forcePanel,projectPanel } from './workbench'
 import { handles } from './handles'
@@ -33,20 +32,41 @@ import type { TransformMode } from './transform-gesture'
 import { contextPanel,pieceEditor } from './context-editor'
 import { seated,joinAt,lowestOffset } from './surface-snap'
 import { panel } from './panel'
+import { BUILD_RADIUS } from './ideal-ground'
 import './sandbox.css'
 
 export function play(runtime:Runtime,canvas:HTMLCanvasElement,ui:HTMLElement) {
   const {scene}=runtime
+  canvas.classList.add('sandbox-world')
+  runtime.engine.resize()
   const view=yardView(scene,canvas), art=appearance(scene,'#fffaf3')
   const iron=new StandardMaterial('Ferro',scene)
   iron.diffuseColor=Color3.FromHexString('#677985')
   timberFinish(art.wood)
   const finishes={...art,iron}
-  const world=new SandboxWorld(scene,art.soil,finishes)
+  const world=new SandboxWorld(scene,art.soil,finishes,true)
   const shadowMap=view.shadows.getShadowMap()!
   shadowMap.renderListPredicate=mesh=>mesh.isVisible&&Boolean(mesh.metadata?.part)
+  const camera=view.camera
+  camera.angularSensibilityX=camera.angularSensibilityY=2200
+  camera.panningSensibility=230
+  camera.panningInertia=.55
+  camera.inertia=.65
+  camera.pinchDeltaPercentage=.004
+  camera.wheelDeltaPercentage=.006
+  camera.lowerTargetYLimit=0
+  camera.lowerBetaLimit=.2
+  camera.lowerAlphaLimit=-1.32-Math.PI
+  camera.upperAlphaLimit=-1.32+Math.PI
+  camera.upperRadiusLimit=90
+  camera.maxZ=1800
+  camera.onAfterCheckInputsObservable.add(()=>{
+    camera.target.x=Math.max(-BUILD_RADIUS,Math.min(BUILD_RADIUS,camera.target.x))
+    camera.target.y=Math.min(60,camera.target.y)
+    camera.target.z=Math.max(-BUILD_RADIUS,Math.min(BUILD_RADIUS,camera.target.z))
+  })
   function home(){
-    view.home();view.camera.beta=1.13
+    view.home();view.camera.beta=1.32
     view.camera.radius=Math.min(25,Math.max(17,15*canvas.clientHeight/canvas.clientWidth))
   }
   home()
@@ -78,8 +98,6 @@ export function play(runtime:Runtime,canvas:HTMLCanvasElement,ui:HTMLElement) {
   const gizmos=handles(scene,mesh=>{
     fill('pos',tuple(mesh.position));fill('rot',tuple(mesh.rotationQuaternion!.toEulerAngles().scale(180/Math.PI)))
   })
-  el('earth').innerHTML=terrainPanel
-  const terrain=terrainTools(ui,world,project,feedback,files.record)
   el('links').innerHTML=linkPanel
   const rig=linkTools(ui,world,project,feedback,files.record)
   const connected=(id:string)=>project.links?.some(l=>l.a.part===id||l.b.part===id)
@@ -90,7 +108,7 @@ export function play(runtime:Runtime,canvas:HTMLCanvasElement,ui:HTMLElement) {
     inspector.hidden=!open;el('tools').setAttribute('aria-expanded',String(open))
     el('viewFeedback').hidden=true
   }
-  const context=pieceEditor(ui,scene,world,current,()=>{
+  const context=pieceEditor(ui,canvas,scene,world,current,()=>{
     transforms.cancel();gestures.cancel()
     const active=!!(context.transform()||context.link())
     if(active&&!contextActive&&!inspector.hidden&&matchMedia('(max-width:680px)').matches){
@@ -182,7 +200,7 @@ export function play(runtime:Runtime,canvas:HTMLCanvasElement,ui:HTMLElement) {
     el('step').disabled=clock.running
     el<HTMLFieldSetElement>('editor').disabled=el<HTMLFieldSetElement>('geometry').disabled=!editing
     select('air').disabled=!editing
-    files.mode(editing);loads.mode(editing);terrain.mode(editing);rig.mode(editing);el('build').hidden=editing
+    files.mode(editing);loads.mode(editing);rig.mode(editing);el('build').hidden=editing
     select('air').value=project.air?'air':'vacuum';atmosphere()
     context.setVisible(editing&&activeTab==='objects')
     if(highlighted)highlighted.renderOutline=editing
@@ -195,7 +213,7 @@ export function play(runtime:Runtime,canvas:HTMLCanvasElement,ui:HTMLElement) {
   }
   function readings() {
     elevation();rig.draw()
-    loads.stats();terrain.refresh();measures.update(world)
+    loads.stats();measures.update(world)
     const box=el('readings')
     if(box.childElementCount!==measures.items.length) {
       box.replaceChildren(...measures.items.map((_,i)=>{
@@ -244,7 +262,7 @@ export function play(runtime:Runtime,canvas:HTMLCanvasElement,ui:HTMLElement) {
     activeTab=tab.dataset.tab!;context.setVisible(editing&&activeTab==='objects')
     for(const section of ui.querySelectorAll('aside > section')) (section as HTMLElement).hidden=section.id!==tab.dataset.tab
     for(const other of ui.querySelectorAll<HTMLButtonElement>('[data-tab]'))other.setAttribute('aria-pressed',String(other===tab))
-    loads.cancel();terrain.cancel();rig.cancel();measuring=false;anchors=[];clearGhost();feedback('')
+    loads.cancel();rig.cancel();measuring=false;anchors=[];clearGhost();feedback('')
   }
   select('selection').onchange=()=>{choose(select('selection').value);elevation()}
   select('air').onchange=()=>{project.air=world.air=select('air').value==='air';atmosphere();files.record()}
@@ -337,7 +355,7 @@ export function play(runtime:Runtime,canvas:HTMLCanvasElement,ui:HTMLElement) {
     const id=hit.pickedMesh?.metadata?.part as string|undefined
     const raw=anchorAt(world,point,id)
     const anchor=raw.part?{...world.projectAnchor({part:raw.part,point:raw.point}),surface:true}:raw
-    if(loads.pick(anchor)||terrain.pick(point.x,point.z,!id)||rig.pick(anchor))return
+    if(loads.pick(anchor)||rig.pick(anchor))return
     if(measuring){addAnchor(anchor);return}
     if(!editing&&activeTab==='objects'&&anchor.part){choose(anchor.part);elevation()}
   },PointerEventTypes.POINTERTAP)
@@ -359,7 +377,7 @@ export function play(runtime:Runtime,canvas:HTMLCanvasElement,ui:HTMLElement) {
     grounded??=world.onGround(original)
     if(mode==='move'){
       const [x,y,z]=next.position
-      const floor=world.grid.surface(x,z)-lowestOffset(next)+.001
+      const floor=world.surfaceHeight(x,z)-lowestOffset(next)+.001
       const follow=grounded&&Math.abs(y-original.position[1])<.00001
       if(final&&(follow||y<=floor+.001))return world.seatOnGround(next,x,z)
       return {...next,position:[x,follow?floor:Math.max(y,floor),z] as Triple}
@@ -411,10 +429,10 @@ export function play(runtime:Runtime,canvas:HTMLCanvasElement,ui:HTMLElement) {
       if(connected(p.id)){if(finished)problem('Scollega il pezzo prima di spostarlo.');return}
       const old=current()!
       if(startFloor===undefined){
-        startFloor=world.onGround(old)?world.grid.surface(old.position[0],old.position[2]):NaN
+        startFloor=world.onGround(old)?world.surfaceHeight(old.position[0],old.position[2]):NaN
       }
       if(Number.isFinite(startFloor))
-        p.position[1]+=world.grid.surface(p.position[0],p.position[2])-startFloor
+        p.position[1]+=world.surfaceHeight(p.position[0],p.position[2])-startFloor
       if(!finished){mesh.position.copyFromFloats(...p.position);return}
       // Restore the committed pose before collision validation and rollback.
       mesh.position.copyFromFloats(...old.position);mesh.computeWorldMatrix(true)
@@ -436,9 +454,13 @@ export function play(runtime:Runtime,canvas:HTMLCanvasElement,ui:HTMLElement) {
   action('run',()=>{start();clock.running=!clock.running;controls()})
   action('step',()=>{start();clock.step(tick);controls();readings()})
   function install(next:Project) {
-    transforms.cancel();gestures.cancel();world.restore(next)
+    transforms.cancel();gestures.cancel()
+    // Lift an imported assembly as a whole if an old excavation held parts below zero.
+    const bottom=Math.min(0,...next.parts.map(p=>p.position[1]+lowestOffset(p)))
+    const parts=bottom<-.002?next.parts.map(p=>({...p,position:[p.position[0],p.position[1]-bottom+.001,p.position[2]] as Triple})):next.parts
+    world.restore({...next,parts})
     // Keep the object referenced by the tools, including removal of absent optional fields.
-    project.parts=next.parts;project.air=next.air;project.ground=next.ground
+    project.parts=parts;project.air=next.air;delete project.ground
     project.links=next.links??[];project.hz=next.hz
     world.links=project.links
     clock=new SimulationClock(1/(project.hz??60))
@@ -466,5 +488,5 @@ export function play(runtime:Runtime,canvas:HTMLCanvasElement,ui:HTMLElement) {
   ui.querySelector('[data-tab="objects"]')?.setAttribute('aria-pressed','true')
   list();choose('');controls();readings()
   runtime.run(elapsed=>{clock.advance(elapsed,1,tick);if(clock.running) readings();else if(editing)context.position()})
-  return ()=>{transforms.dispose();gestures.dispose();scene.onPointerObservable.remove(pick);clearGhost();gizmos.dispose();world.dispose();ui.replaceChildren();runtime.dispose()}
+  return ()=>{transforms.dispose();gestures.dispose();scene.onPointerObservable.remove(pick);clearGhost();gizmos.dispose();world.dispose();ui.replaceChildren();canvas.classList.remove('sandbox-world');runtime.dispose()}
 }

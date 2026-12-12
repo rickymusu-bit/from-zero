@@ -8,14 +8,15 @@ async function setup(page:Page){
   await page.goto(url)
   await page.locator('#material').waitFor()
   await page.locator('#tools').click()
-  const {width,height}=page.viewportSize()!
+  const {width,height}=(await page.locator('#world').boundingBox())!
   await page.locator('#world').click({position:{x:width*.59,y:height*.46}})
   await expect(page.locator('#selection option')).toHaveCount(2)
 }
 async function clearPoint(page:Page):Promise<Point>{
   return page.evaluate(()=>{
+    const height=document.querySelector('#world')!.clientHeight
     for(const y of [.68,.6,.77,.48,.30])for(const x of [.66,.45,.32,.76]){
-      const p={x:Math.round(innerWidth*x),y:Math.round(innerHeight*y)}
+      const p={x:Math.round(innerWidth*x),y:Math.round(height*y)}
       if([-30,0,30].every(d=>document.elementFromPoint(p.x+d,p.y)?.id==='world'))return p
     }
     throw Error('Nessuna zona libera della vista')
@@ -76,13 +77,22 @@ test('S6 camera bloccata, maniglia di scala e gesto interrotto',async({page},inf
   await setup(page)
   const touch=info.project.name==='touch'
   await page.locator('#viewLock').click()
-  const box=page.locator('#pieceTools')
-  const before=await box.boundingBox()
-  await swipe(page,touch,62,20)
+  const dock=page.locator('#pieceTools'), canvas=page.locator('#world')
+  expect((await dock.boundingBox())!.y).toBeGreaterThanOrEqual((await canvas.boundingBox())!.height)
+  await tool(page,'move')
+  await axis(page,'X')
+  const box=page.locator('#pieceGuides g').first()
+  await expect(page.locator('#pieceGuides')).toBeVisible()
+  await expect(page.locator('#pieceGuides g').nth(1)).toHaveCSS('opacity','0.28')
+  const path=box.locator('path')
+  const initial=await path.getAttribute('d')
+  await swipe(page,touch,28,-8)
+  await expect.poll(()=>path.getAttribute('d')).not.toBe(initial)
+  await page.waitForTimeout(120)
+  const moved=await path.getAttribute('d')
   await page.mouse.wheel(0,-230)
   await page.waitForTimeout(200)
-  const after=await box.boundingBox()
-  expect(after!.x).toBeCloseTo(before!.x,0);expect(after!.y).toBeCloseTo(before!.y,0)
+  expect(await path.getAttribute('d')).toBe(moved)
   await tool(page,'size')
   const corner=page.locator('[data-corner="3"]'),b=(await corner.boundingBox())!
   await swipe(page,touch,22,18,{x:b.x+b.width/2,y:b.y+b.height/2})
@@ -93,9 +103,8 @@ test('S6 camera bloccata, maniglia di scala e gesto interrotto',async({page},inf
   await page.locator('#viewLock').click()
   await expect(page.locator('#viewLock')).toHaveAttribute('aria-pressed','false')
   await expect(page.locator('#sizeFrame')).toBeHidden()
-  const unlocked=await box.boundingBox()
+  await expect(page.locator('#pieceGuides')).toBeHidden()
   await swipe(page,touch,70,25)
-  await expect.poll(async()=>{const b=(await box.boundingBox())!;return Math.hypot(b.x-unlocked!.x,b.y-unlocked!.y)}).toBeGreaterThan(3)
 })
 
 test('S6 spostamento libero, profondità, pizzico e torsione',async({page},info)=>{
@@ -132,7 +141,7 @@ test('S6 spostamento libero, profondità, pizzico e torsione',async({page},info)
 test('S6 diametro e altezza del cilindro e dimensioni esatte nel pannello',async({page},info)=>{
   const touch=info.project.name==='touch'
   await page.goto(url);await page.locator('#shape').selectOption('cylinder')
-  const {width,height}=page.viewportSize()!
+  const {width,height}=(await page.locator('#world').boundingBox())!
   await page.locator('#world').click({position:{x:width*.51,y:height*.43}})
   await tool(page,'size')
   await axis(page,'Diametro');await swipe(page,touch,24,0)

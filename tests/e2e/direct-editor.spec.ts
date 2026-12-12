@@ -2,8 +2,8 @@ import { expect,test } from '@playwright/test'
 import type { Page } from '@playwright/test'
 
 const entry=process.env.SANDBOX_PREVIEW_URL??'http://127.0.0.1:4184/from-zero/'
-const xy=(page:Page,x:number,y:number)=>{
-  const size=page.viewportSize()!
+const xy=async(page:Page,x:number,y:number)=>{
+  const size=(await page.locator('#world').boundingBox())!
   return {x:Math.round(x*size.width),y:Math.round(y*size.height)}
 }
 async function drag(page:Page,touch:boolean,x:number,y:number,dx:number) {
@@ -32,7 +32,7 @@ test('S5 posa immediata, presa diretta, dimensioni, rotazione e caduta con Simul
   const touch=info.project.name==='touch'
   const tap=(x:number,y:number)=>touch?page.touchscreen.tap(x,y):page.mouse.click(x,y)
   await page.goto(entry);await page.locator('#material').selectOption('wood');await page.locator('#shape').selectOption('box')
-  const point=xy(page,.54,.43),empty=xy(page,.83,.44)
+  const point=await xy(page,.54,.43),empty=await xy(page,.83,.44)
   await tap(point.x,point.y)
   const id=await page.locator('#selection').inputValue()
   expect(id).not.toBe('')
@@ -60,26 +60,23 @@ test('S5 posa immediata, presa diretta, dimensioni, rotazione e caduta con Simul
   expect(y).toBeCloseTo(.2,1)
 })
 
-test('S5 cielo, tre superfici e fondo scavato cambiano nei pixel della vista',async({page})=>{
+test('S8 atmosfera distinta e piano continuo',async({page})=>{
   await page.goto(entry);await page.locator('#tools').click()
-  const sky=xy(page,.8,.16),soil=xy(page,.50,.50)
+  const sky=await xy(page,.8,.16),soil=await xy(page,.50,.50)
   const skyColor=()=>pixel(page,sky.x,sky.y), soilColor=()=>pixel(page,soil.x,soil.y)
   const air=await skyColor()
   await page.locator('#air').selectOption('vacuum')
   await expect.poll(async()=>air[2]-(await skyColor())[2]).toBeGreaterThan(100)
   const compact=await soilColor()
   await page.locator('#tools').click();await page.locator('[data-tab=earth]').click()
-  async function ground(kind:string){
-    await page.locator('#groundKind').selectOption(kind);await page.locator('#tools').click()
-    const color=await soilColor();await page.locator('#tools').click();return color
-  }
-  const sand=await ground('sand'),rock=await ground('rock')
-  expect(sand[0]-compact[0]).toBeGreaterThan(30);expect(rock[2]-rock[0]).toBeGreaterThan(5)
-  await page.locator('#groundKind').selectOption('compact')
-  await page.locator('#radius').fill('2');await page.locator('#depth').fill('0.7')
-  await page.locator('#earthApply').click();await expect(page.locator('#earthStock')).toContainText('-0.700')
-  await page.locator('#tools').click()
-  expect(compact[0]-(await soilColor())[0]).toBeGreaterThan(15)
+  await expect(page.getByRole('button',{name:'Terreno',exact:true})).toHaveCount(0)
+  expect(compact[1]).toBeGreaterThan(35)
+  const far=await xy(page,.95,.85)
+  expect((await pixel(page,far.x,far.y))[1]).toBeGreaterThan(35)
+  const {x,y}=await xy(page,.72,.68)
+  await page.mouse.move(x,y);await page.mouse.down()
+  await page.mouse.move(x,100,{steps:10});await page.mouse.up()
+  await expect.poll(async()=>(await pixel(page,far.x,far.y))[1]).toBeGreaterThan(35)
 })
 
 test('S5 giunto contestuale fra due pezzi dalla vista',async({page},info)=>{
@@ -87,7 +84,7 @@ test('S5 giunto contestuale fra due pezzi dalla vista',async({page},info)=>{
   const world=page.locator('#world')
   const tap=(x:number,y:number)=>touch?world.tap({position:{x,y}}):world.click({position:{x,y}})
   await page.goto(entry);await page.locator('#newPiece').waitFor()
-  const target=xy(page,.72,.44),source=xy(page,.36,.46)
+  const target=await xy(page,.72,.44),source=await xy(page,.36,.46)
   await tap(target.x,target.y);await expect(page.locator('#selection option')).toHaveCount(2)
   await page.locator('#material').selectOption('iron');await tap(source.x,source.y)
   await expect(page.locator('#selection option')).toHaveCount(3)
@@ -122,7 +119,7 @@ test('S5 Simula acquisisce anche un’anteprima sollevata o segnala una posa inv
 test('S5 il legno e la sua anteprima coprono il cielo sottostante',async({page})=>{
   await page.goto(entry);await page.locator('#preciseControls summary').click()
   await page.locator('#pos1').fill('9');await page.locator('#put').click();await page.locator('#focus').click()
-  const at=xy(page,.5,.5)
+  const at=await xy(page,.5,.5)
   async function opaque(){
     await page.locator('#air').selectOption('air')
     const wood=await pixel(page,at.x,at.y)

@@ -54,9 +54,6 @@ test('S4 goniometro, 120 passi, storia, salvataggio e adozione',async({page},inf
   await part([1,1,1],[0,3,0]);await part([1,1,1],[1,3,0],'box','iron')
   await joint('hinge',0,[.5,0,0],1,[-.5,0,0])
   await tab('objects');await page.locator('#air').selectOption('vacuum')
-  await tab('earth');await page.locator('#groundKind').selectOption('sand')
-  await press('#earthApply')
-  const stock=await page.locator('#earthStock').textContent()
   await tab('project');await page.locator('#hz').selectOption('120');await press('#save')
   await press('#undo');await expect(page.locator('#hz')).toHaveValue('60')
   await press('#redo');await expect(page.locator('#hz')).toHaveValue('120')
@@ -78,8 +75,6 @@ test('S4 goniometro, 120 passi, storia, salvataggio e adozione',async({page},inf
   expect((await stats(0))[0][1]).toBe(3)
   await tab('objects');await expect(page.locator('#air')).toHaveValue('vacuum')
   await tab('links');await expect(page.locator('#linkList')).toContainText('Cerniera')
-  await tab('earth');await expect(page.locator('#earthStock')).toHaveText(stock!)
-  await expect(page.locator('#groundKind')).toHaveValue('sand')
 })
 
 test('S4 leva libera, pendolo e disco coassiale costruiti dal catalogo',async({page},info)=>{
@@ -121,25 +116,22 @@ test('S4 squadra a 90 gradi, due materiali e tiro di una corda',async({page},inf
   expect((await u.stats(0))[0][0]).toBeGreaterThan(.03)
 })
 
-test('S4 trincea e confronto del blocco da mille chilogrammi',async({page},info)=>{
+test('S8 caduta e riposo del blocco da mille chilogrammi sul piano ideale',async({page},info)=>{
   test.setTimeout(150000)
-  const touch=info.project.name==='touch',heights:number[]=[]
-  for(const kind of ['compact','sand','rock']){
-    const u=await workbench(page,touch)
-    await u.tab('earth');await page.locator('#groundKind').selectOption(kind)
-    const h=1000/(2600*.25)
-    await u.part([.5,h,.5],[0,h/2,0],'box','stone')
-    await expect(page.locator('#mass')).toHaveText(/^1\.?000 kg$/)
-    await u.step(180)
-    heights.push((await u.stats(0))[0][1])
-    if(kind==='compact'){
-      await u.press('#reset');await u.tab('earth');await u.fields({radius:1,depth:.35})
-      for(const earthZ of [-.8,0,.8]){await u.fields({earthZ});await u.press('#earthApply')}
-      await u.step(60)
-      expect((await u.stats(0))[0][1]).toBeLessThan(h/2-.2)
-    }
-  }
-  expect(heights[1]).toBeLessThan(heights[0]-.005);expect(heights[2]).toBeCloseTo(heights[0],2)
+  const u=await workbench(page,info.project.name==='touch')
+  const h=1000/(2600*.25)
+  await u.part([.5,h,.5],[25,3,0],'box','stone')
+  await expect(page.locator('#mass')).toHaveText(/^1\.?000 kg$/)
+  await u.step(20)
+  expect((await u.stats(0))[0][1]).toBeLessThan(2.6)
+  await u.step(130)
+  const resting=await u.stats(0)
+  expect(resting[0][1]).toBeCloseTo(h/2,2)
+  await u.step(45)
+  const later=await u.stats(0)
+  expect(later[0][1]).toBeCloseTo(resting[0][1],4)
+  expect(Math.hypot(...later[1])).toBeLessThan(.001)
+  expect(Math.hypot(...later[2])).toBeLessThan(.001)
 })
 
 test('S4 trave collegata con carico crescente e attacchi dopo il cedimento',async({page},info)=>{
@@ -195,7 +187,6 @@ test('S4 caduta di due sfere in aria e vuoto misurata dalla strumentazione',asyn
 test('S4 scena da trenta pezzi, selezione multipla, reset e riapertura',async({page},info)=>{
   test.setTimeout(240000)
   const u=await workbench(page,info.project.name==='touch')
-  await u.tab('earth');await page.locator('#groundKind').selectOption('rock')
   for(let row=0;row<5;row++)for(let col=0;col<6;col++)
     await u.part([1.2,.15,.15],[-6+1.2*col,.075,-4+row])
   for(const [a,b] of [[0,1],[2,3],[4,5]])await u.joint('rigid',a,[.6,0,0],b,[-.6,0,0])
