@@ -47,7 +47,7 @@ const flat=new SandboxWorld(idealRuntime.scene,new StandardMaterial('Piano',idea
 function resting(air:boolean) {
   flat.restore({version:1,parts:[],air})
   flat.put({...common,id:'blocco',size:[1,1,1],position:[25,4,0],angles:[0,0,9]})
-  flat.put({...common,id:'trave',size:[3,.2,.3],position:[25,5,3],angles:[0,0,12]})
+  flat.put({...common,id:'trave',size:[3,.2,.3],position:[25,5,3],angles:[0,0,70]})
   let earlyY=0
   let drift=0, linear=0, angular=0, lowest=100
   const samples=new Map<string,Vector3>()

@@ -15,3 +15,9 @@ Per il flusso oggetti S5 verificare anche la posa con un tocco sul suolo, la sel
 Per l’editor gestuale S6 provare anche i passaggi fra uno e due contatti, il blocco e lo sblocco della camera, il ridimensionamento per forma e l’annullamento. Un gesto completo deve produrre una sola modifica del progetto.
 
 Per S8 verificare che la barra contestuale resti fuori dalla vista 3D, che le guide rappresentino gli assi del mondo o del pezzo secondo lo strumento e che la camera rimanga sopra il piano. Verificare la stabilità del contatto su piano a 60 e 120 Hz in aria e vuoto.
+
+## Interfacce, contenuti e verifiche
+
+Mostrare solo comandi, dati e messaggi utili al giocatore nel contesto. Tenere i dettagli tecnici nella documentazione e offrire le funzioni secondarie su richiesta. Usare testo breve, naturale e leggibile. Verificare che ogni elemento visibile aiuti a capire, navigare o agire, anche su schermi piccoli.
+
+Distinguere osservazioni, ipotesi e limiti. Verificare le affermazioni rilevanti e valutare le alternative su criteri espliciti. Nei contenuti scientifici seguire le evidenze e il consenso, distinguendo le questioni aperte. Su temi controversi rappresentare le posizioni secondo la qualità delle evidenze. Registrare risultati effettivi, fallimenti e verifiche mancanti.
