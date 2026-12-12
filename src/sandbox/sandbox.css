@@ -84,7 +84,9 @@
 .sandbox #pieceHint {padding:0}
 .sandbox #gestureAxes {flex:none}
 @media(max-width:680px){
-  #game:has(.sandbox-world) {--object-dock:min(211px, 44dvh)}
+  #game:has(.sandbox-world) {--object-dock:min(228px, 44dvh)}
+  .sandbox #objectDock footer {padding:4px;gap:3px}
+  .sandbox #objectDock footer button {padding:4px 7px;font-size:12px}
   .sandbox .context-actions button {min-height:36px}
   .sandbox #pieceForm {flex-wrap:wrap;gap:3px;max-width:310px}
   .sandbox #pieceHint {max-width:290px}
