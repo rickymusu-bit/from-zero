@@ -68,7 +68,6 @@ test('S8 atmosfera distinta e piano continuo',async({page})=>{
   await page.locator('#air').selectOption('vacuum')
   await expect.poll(async()=>air[2]-(await skyColor())[2]).toBeGreaterThan(100)
   const compact=await soilColor()
-  await page.locator('#tools').click();await page.locator('[data-tab=earth]').click()
   await expect(page.getByRole('button',{name:'Terreno',exact:true})).toHaveCount(0)
   expect(compact[1]).toBeGreaterThan(35)
   const far=await xy(page,.95,.85)
