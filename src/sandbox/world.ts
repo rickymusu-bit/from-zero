@@ -50,7 +50,7 @@ export class SandboxWorld {
   constructor(readonly scene: Scene, soil: Material, readonly finishes?: Record<Part['material'],Material>,
     readonly flat = false) {
     if(flat) {
-      this.ground = idealGround(scene, soil)
+      this.ground = idealGround(scene)
       return
     }
     this.ground = groundSurface(scene, this.grid, soil, true)

@@ -29,7 +29,7 @@ import { timberFinish } from './timber'
 import { objectGestures } from './direct'
 import { transformGestures } from './transform-gesture'
 import type { TransformMode } from './transform-gesture'
-import { contextPanel,pieceEditor } from './context-editor'
+import { contextOverlay,pieceEditor } from './context-editor'
 import { seated,joinAt,lowestOffset } from './surface-snap'
 import { panel } from './panel'
 import { BUILD_RADIUS } from './ideal-ground'
@@ -78,7 +78,7 @@ export function play(runtime:Runtime,canvas:HTMLCanvasElement,ui:HTMLElement) {
   let ghost:Mesh|undefined, measuring=false, anchors:Anchor[]=[]
   canvas.setAttribute('aria-label','Vista 3D della sandbox')
   ui.className='sandbox'
-  ui.innerHTML=panel+contextPanel+'<output id="viewFeedback" hidden></output>'
+  ui.innerHTML=panel+contextOverlay+'<output id="viewFeedback" hidden></output>'
   const el=<T extends HTMLElement=HTMLButtonElement>(id:string)=>ui.querySelector<T>('#'+id)!
   const select=(id:string)=>el<HTMLSelectElement>(id)
   const input=(id:string)=>el<HTMLInputElement>(id)

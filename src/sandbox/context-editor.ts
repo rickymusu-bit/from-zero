@@ -8,10 +8,11 @@ import type { Triple } from '../science/solids'
 
 const names={move:'Sposta',turn:'Ruota',size:'Dimensioni',link:'Collega'}
 type Tool=keyof typeof names
-export const contextPanel=`<div id="pieceOverlay">${axisGuideMarkup}<div id="sizeFrame" hidden aria-label="Maniglie di ridimensionamento">
+export const contextOverlay=`<div id="pieceOverlay">${axisGuideMarkup}<div id="sizeFrame" hidden aria-label="Maniglie di ridimensionamento">
   ${['alto a sinistra','alto a destra','basso a sinistra','basso a destra'].map((name,i)=>
-    `<span data-corner="${i}" title="Ridimensiona da ${name}"></span>`).join('')}</div></div>
-  <section id="pieceTools" hidden aria-label="Modifica pezzo selezionato">
+    `<span data-corner="${i}" title="Ridimensiona da ${name}"></span>`).join('')}</div></div>`
+
+export const contextPanel=`<section id="pieceTools" hidden aria-label="Modifica pezzo selezionato">
   <div class="context-actions">${Object.entries(names).map(([id,name])=>`<button data-piece="${id}" aria-pressed="false">${name}</button>`).join('')}
     <button id="copyPiece">Duplica</button><button id="removePiece">Elimina</button></div>
   <div id="pieceForm" hidden>

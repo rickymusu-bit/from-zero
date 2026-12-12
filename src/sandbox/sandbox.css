@@ -76,14 +76,15 @@
 .sandbox #pieceGuides {position:absolute;inset:0;width:100%;height:100%;overflow:hidden}
 .sandbox #pieceGuides path {fill:none;stroke:currentColor;stroke-width:2}
 .sandbox #pieceGuides text {fill:currentColor;stroke:#182723;stroke-width:3;paint-order:stroke;font:bold 15px system-ui}
-.sandbox #pieceTools {top:calc(100% - var(--object-dock) + 4px);left:50%;transform:translateX(-50%);max-height:calc(var(--object-dock) - 66px);overflow:auto}
+.sandbox #objectDock {position:absolute;inset:auto 0 0;height:var(--object-dock);padding:4px 6px max(6px,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:4px}
+.sandbox #pieceTools {position:relative;max-width:100%;min-height:0;overflow:auto}
+.sandbox #objectDock footer {position:static;transform:none;margin-top:auto;flex:none}
 .sandbox #pieceForm {width:auto;max-width:none;display:flex;align-items:center;gap:8px;padding:2px 3px}
 .sandbox #pieceForm label {margin:0;min-width:88px}
 .sandbox #pieceHint {padding:0}
 .sandbox #gestureAxes {flex:none}
 @media(max-width:680px){
   #game:has(.sandbox-world) {--object-dock:min(211px, 44dvh)}
-  .sandbox #pieceTools {max-height:calc(var(--object-dock) - 93px)}
   .sandbox .context-actions button {min-height:36px}
   .sandbox #pieceForm {flex-wrap:wrap;gap:3px;max-width:310px}
   .sandbox #pieceHint {max-width:290px}

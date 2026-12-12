@@ -83,6 +83,8 @@ test('S6 camera bloccata, maniglia di scala e gesto interrotto',async({page},inf
   await axis(page,'X')
   const box=page.locator('#pieceGuides g').first()
   await expect(page.locator('#pieceGuides')).toBeVisible()
+  const tools=(await dock.boundingBox())!, transport=(await page.locator('footer').boundingBox())!
+  expect(tools.y+tools.height).toBeLessThan(transport.y)
   await expect(page.locator('#pieceGuides g').nth(1)).toHaveCSS('opacity','0.28')
   const path=box.locator('path')
   const initial=await path.getAttribute('d')
