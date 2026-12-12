@@ -78,7 +78,7 @@ export function play(runtime:Runtime,canvas:HTMLCanvasElement,ui:HTMLElement) {
   let ghost:Mesh|undefined, measuring=false, anchors:Anchor[]=[]
   canvas.setAttribute('aria-label','Vista 3D della sandbox')
   ui.className='sandbox'
-  ui.innerHTML=panel+contextOverlay+'<output id="viewFeedback" hidden></output>'
+  ui.innerHTML=panel+contextOverlay
   const el=<T extends HTMLElement=HTMLButtonElement>(id:string)=>ui.querySelector<T>('#'+id)!
   const select=(id:string)=>el<HTMLSelectElement>(id)
   const input=(id:string)=>el<HTMLInputElement>(id)
@@ -111,6 +111,7 @@ export function play(runtime:Runtime,canvas:HTMLCanvasElement,ui:HTMLElement) {
   const context=pieceEditor(ui,canvas,scene,world,current,()=>{
     transforms.cancel();gestures.cancel()
     const active=!!(context.transform()||context.link())
+    if(active)feedback('')
     if(active&&!contextActive&&!inspector.hidden&&matchMedia('(max-width:680px)').matches){
       showInspector(false);reopenInspector=true
     }else if(!active&&reopenInspector){

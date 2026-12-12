@@ -35,7 +35,7 @@
 .sandbox .context-actions [aria-pressed=true] {background:#f1d196;color:#21352b}
 .sandbox #pieceForm {max-width:270px;padding:4px 5px}
 .sandbox #pieceHint {display:block;max-width:240px;padding:3px 0}
-.sandbox #viewFeedback {position:absolute;left:50%;top:76px;transform:translateX(-50%);padding:5px 10px;background:#20372ff5;color:white;border-radius:5px;max-width:80vw;text-align:center;pointer-events:none}
+.sandbox #viewFeedback {flex:none;margin:0;padding:2px 6px;max-width:90%;font:13px system-ui;color:#f6cb90;text-align:center}
 @media(max-width:680px){.sandbox .header-tools {gap:3px}.sandbox .atmosphere {font-size:9px}.sandbox #pieceTools {padding:3px}.sandbox header {padding:6px}}
 .sandbox #editor>.pair label:first-child {flex:.8}
 .sandbox #preciseControls {border-top:1px solid #63776c;margin-top:8px}

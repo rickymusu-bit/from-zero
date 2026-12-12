@@ -23,5 +23,5 @@ export const panel = `<header><div><small id="titleInfo">From Zero</small><h1>Sa
   <div id="readings"></div><h3>Cronometro</h3><output id="watch"></output>
   <div class="actions"><button id="watchToggle">Avvia cronometro</button><button id="watchReset">Azzera</button></div></section>
   <p id="feedback" role="status"></p></aside>
-  <div id="objectDock">${contextPanel}<footer><span id="mode"></span><time></time><button id="run" class="play">Simula</button>
+  <div id="objectDock">${contextPanel}<output id="viewFeedback" role="status" hidden></output><footer><span id="mode"></span><time></time><button id="run" class="play">Simula</button>
   <button id="step">Passo singolo</button><button id="build" hidden>Costruisci</button><button id="reset">Ripristina</button></footer></div><dialog id="returnEditor"><h2>Torna alla costruzione</h2><p>Ripristina il progetto iniziale oppure adotta le pose attuali per una nuova prova da fermo.</p><div class="actions"><button id="original">Ripristina progetto iniziale</button><button id="useCurrent">Adotta pose attuali</button><button id="cancelReturn">Chiudi</button></div></dialog>`
